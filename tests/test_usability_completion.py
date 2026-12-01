@@ -64,7 +64,6 @@ def test_workbench_exposes_persistent_display_preference_without_posting_runtime
     assert 'id="return-colors"' in page
     assert "红涨绿跌" in page and "绿涨红跌" in page
     assert "localStorage" in page
-    assert "不构成投资建议" in page
 
 
 def test_editor_rate_echo_and_unknown_numeric_parameter_keep_native_contract():

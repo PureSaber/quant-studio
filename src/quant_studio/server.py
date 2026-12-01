@@ -2600,7 +2600,7 @@ def _layout(title: str, body: str, active: str = "strategy") -> str:
 <summary>页面导航<span> · 当前：{escape(active_label)}</span></summary>
 <nav aria-label="页面导航">{nav_html}</nav>
 </details>
-<p class="side-note">研究用途 · 不下真实订单 · 不构成投资建议</p>
+<p class="side-note">数据研究 · 策略回测 · 模拟跟踪</p>
 </aside>
 <main class="stage">{related_navigation(active)}{body}</main>
 </div><script>{display_script}</script></body></html>"""

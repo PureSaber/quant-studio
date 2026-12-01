@@ -33,7 +33,7 @@ def catalog_body(root, query):
     search = query.get("q", [""])[0]
     selected = query.get("dataset", [""])[0]
     body = f'''<header class="page-head"><h1>数据目录</h1>
-<p>查找数据、查看字段与样本，再进入研究。登记身份与业务适用性分别检查。</p></header>
+<p>查找数据、查看字段与样本，再进入研究。</p></header>
 <section class="panel"><form method="get" action="/catalog">
 <label>搜索名称、来源或证券代码
 <input name="q" value="{escape(search, quote=True)}"></label>
@@ -156,7 +156,8 @@ def notebook_body(root, token, project):
 rel="noopener noreferrer">打开JupyterLab</a></p>'''
         body += f'''<form method="post" action="/projects/{identifier}/notebook-run">
 {csrf(token)}<input type="hidden" name="revision" value="{project["revision"]}">
-<button class="btn primary">冻结已保存草稿并提交实验</button></form>'''
+<p>运行前请在 JupyterLab 保存修改。每次实验会保留代码和输入数据的副本。</p>
+<button class="btn primary">运行已保存的 Notebook</button></form>'''
     except QuantStudioError as exc:
         body += f"<p>{escape(str(exc))}</p>"
     for record in store.list(identifier):

@@ -1,5 +1,6 @@
 import hashlib
 import json
+from html.parser import HTMLParser
 
 import pytest
 
@@ -8,7 +9,7 @@ from quant_studio.etf_daily import argv
 from quant_studio.etf_status_context import explain_issue, history_context
 from quant_studio.experiment_context import differences
 from quant_studio.jobs import JobManager
-from quant_studio.project_registration_web import post
+from quant_studio.project_registration_web import body, post
 from quant_studio.projects import ProjectStore
 
 
@@ -79,8 +80,9 @@ def test_specific_causes_impact_and_destination(code, destination):
     assert result["cause"] and result["impact"] and result["action"]
 
 
-def test_confirmation_is_explicit_deduplicated_and_failed_jobs_retry(
-    tmp_path, monkeypatch
+@pytest.mark.parametrize("state", ["prepared", "registering", "recoverable_failure"])
+def test_preview_button_submits_once_and_failed_jobs_retry(
+    tmp_path, monkeypatch, state
 ):
     project = ProjectStore(tmp_path).save("test", "question")
     jobs = JobManager(tmp_path, start_worker=False)
@@ -90,10 +92,27 @@ def test_confirmation_is_explicit_deduplicated_and_failed_jobs_retry(
         "preview_id": "a" * 32,
         "config_sha256": "b" * 64,
     }
+    preview = {
+        "plan": {
+            "definition": {"recipe": {"costs": {"initial_capital": 1000000}}},
+            "prerequisites": {},
+        },
+        "request": {
+            "revision": project["revision"],
+            "candidate": "base",
+            "start": "2027-01-04",
+            "end": "2027-02-01",
+            "run_id": "test-run",
+        },
+        "account_id": "test-account",
+        "expires_at": "2027-01-01T00:00:00Z",
+        "receipt": {"state": state},
+    }
+    monkeypatch.setattr(project_registration, "configuration", lambda *_: {})
     monkeypatch.setattr(
         project_registration,
         "inspect",
-        lambda *_: {"request": {"revision": project["revision"]}},
+        lambda *_: preview,
     )
     monkeypatch.setattr(project_registration, "queue_payload", lambda *_: payload)
 
@@ -108,7 +127,29 @@ def test_confirmation_is_explicit_deduplicated_and_failed_jobs_retry(
             self.location = location
 
     handler = Handler()
-    data = {"preview_id": ["a" * 32], "confirmed": ["yes"]}
+
+    class PreviewForm(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.fields = {}
+            self.buttons = []
+
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            if tag == "input":
+                assert attrs.get("type") == "hidden", "Preview needs no extra checkbox"
+                self.fields[attrs["name"]] = [attrs["value"]]
+            elif tag == "button":
+                self.buttons.append(attrs)
+
+    form = PreviewForm()
+    form.feed(body(tmp_path, "csrf", project["id"], {"preview": ["a" * 32]}))
+    assert len(form.buttons) == 1
+    button = form.buttons[0]
+    assert button["name"] == "confirmed" and button["value"] == "yes"
+    data = {**form.fields, button["name"]: [button["value"]]}
+    assert data.pop("_csrf_token") == ["csrf"]
+    revision = data.pop("revision")[0]
     try:
         with pytest.raises(QuantStudioError, match="明确确认"):
             post(
@@ -137,6 +178,13 @@ def test_confirmation_is_explicit_deduplicated_and_failed_jobs_retry(
         )
         assert len(jobs.list()) == 2
         assert jobs.list()[0]["collection"] == payload
+        with pytest.raises(QuantStudioError, match="预览版本不一致"):
+            post(handler, project["id"], "stale", "registration-confirm", dict(data))
+        assert len(jobs.list()) == 2
+        assert revision == project["revision"]
+        preview["receipt"]["state"] = "completed"
+        completed = body(tmp_path, "csrf", project["id"], {"preview": ["a" * 32]})
+        assert "registration-confirm" not in completed
     finally:
         jobs.close()
 
