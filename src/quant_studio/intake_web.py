@@ -93,16 +93,17 @@ href="/intake/map/{escape(identifier)}?{escape(retry, quote=True)}">
         delimiter,
     )
     return f"""<header class="page-head"><h1>原件解析需要调整</h1>
-<p>{escape(uploaded["filename"])} · 原件已留存 ·
-SHA-256 <code>{escape(uploaded["sha256"])}</code></p></header>
+<p>{escape(uploaded["filename"])}</p></header>
 <section class="panel"><p role="alert">{escape(message)}</p>
 <h2>调整编码或分隔符后重试</h2>
-<p>重试只重新读取同一份原件，不会覆盖或另存上传内容。</p>
+<p>调整后重新读取已上传的文件。</p>
 <form method="get" action="/intake/map/{identifier}">
 <div class="recipe-grid"><label>文本编码{encodings}</label>
 <label>分隔符{delimiters}</label></div>
 <button class="btn primary">重新解析此原件</button></form>
-<p><a href="/intake">返回原件与导入记录</a></p></section>"""
+<p><a href="/intake">返回原件与导入记录</a></p>
+<details><summary>原件信息</summary><p>原件已留存 ·
+SHA-256 <code>{escape(uploaded["sha256"])}</code></p></details></section>"""
 
 
 def _request_contract(store, identifier):
@@ -464,11 +465,10 @@ name="delimiter" value="{escape(delimiter, quote=True)}">
     )
     parent_input = _input("parent", "要更新的旧版本ID（首次导入留空）", parent)
     return f'''<header class="page-head"><h1>确认字段映射</h1>
-<p>{escape(uploaded["filename"])} · 原件已留存 ·
-SHA-256 <code>{escape(uploaded["sha256"])}</code></p></header>
+<p>{escape(uploaded["filename"])}</p></header>
 {refresh_picker}{refresh_notice}
 <section class="panel"><h2>原始样例</h2>
-<p>仅预览最多20行，不代表全量质量检查通过。</p>{table(columns, sample_rows)}</section>
+<p>前20行预览；提交后检查完整文件。</p>{table(columns, sample_rows)}</section>
 <section class="panel">
 <form method="post" action="/intake/import">{csrf(token)}
 <input type="hidden" name="upload" value="{identifier}">{reuse_hidden}
@@ -484,9 +484,13 @@ name="delimiter" value="{escape(delimiter, quote=True)}">
 <div class="table-scroll"><table><thead><tr>
 <th>原列</th><th>规范列名</th><th>类型</th><th>日期格式</th><th>单位</th>
 </tr></thead><tbody>{"".join(rows)}</tbody></table></div>
-<p>证券代码使用文本以保留前导零。只按明确映射转换，不自动补值、猜单位或推断披露时间。</p>
-<button class="btn primary">提交完整检查并发布符合要求的版本</button>
-</form></section>'''
+<p>证券代码请选择文本类型以保留前导零；按原始数据填写单位和披露时间。</p>
+<p>提交后进行完整检查，通过后发布为数据版本。</p>
+<button class="btn primary">检查并导入</button>
+</form></section>
+<details class="panel"><summary>原件与转换说明</summary>
+<p>原件已留存 · SHA-256 <code>{escape(uploaded["sha256"])}</code></p>
+<p>按上方映射转换数据，缺失值保留为空。原件保存全部列。</p></details>'''
 
 
 def quality_body(data):

@@ -41,16 +41,20 @@ def evidence_body(root, token, identifier):
     try:
         view = project_evidence(root, identifier)
     except QuantStudioError as exc:
-        return body + f'<section class="panel"><p>{escape(str(exc))}</p></section>'
+        return body + (
+            '<section class="panel"><h2>暂时无法加载复核资料</h2>'
+            f"<p>{escape(str(exc))}</p>"
+            f'<a class="btn" href="/projects/{identifier}?tab=conclusions">'
+            "先记录研究备注</a></section>"
+        )
     state = view["lifecycle"]
     body += f"""<section class="panel"><h2>研究进度</h2>
 <p>研究问题 → 方案／预登记 → 全部尝试 → 证据 → 结论与复核</p>
 <p>当前状态：<strong>{STATES.get(state["state"], "未知")}</strong>；
 共 {len(view["attempts"])} 项已关联尝试。</p>
-<p>观察与暂停只记录研究判断，不改变任何账户或任务的执行权限。</p>
-<p>字节核验只说明所引用文件是否一致；统计有效性和业务解释仍需研究者判断。</p>
+<a href="/projects/{identifier}?tab=conclusions">记录想法与研究备注</a>
 </section><section class="panel"><h2>方案与预登记</h2>
-<p>项目保存属于探索记录；只有显式连接的 Lab 预登记才展示为预登记。</p>"""
+<p>查看已连接的方案与 Lab 预登记记录。</p>"""
     for record in view["registration"]:
         if record.get("study_id"):
             definition = record["definition"]["definition"]
@@ -80,7 +84,6 @@ def evidence_body(root, token, identifier):
             body += "<p>历史记录按相同方案版本关联，未声明由本项目提交。</p>"
         for issue in row["issues"]:
             body += f"<p>{escape(str(issue))}</p>"
-        body += "<p>未声明统一比较口径的尝试，不合并收益或自动排名。</p>"
     body += "</section>"
     if view["missing"]:
         body += '<section class="panel"><h2>需要核对的来源</h2><ul>'
@@ -122,8 +125,13 @@ def evidence_body(root, token, identifier):
 <label>复核人<input name="actor" maxlength="120" required></label>
 <label>结论、适用范围与理由
 <textarea name="reason" maxlength="8000" required></textarea></label>
-<p>复核人是本地署名。执行失败不能作为否定假设的证据；支持或否定判断必须引用完成且核验一致的结果。</p>
+<p>支持或否定假设时，请选择已完成且文件核验通过的实验。尚无结果时可记录“暂不能下结论”或“执行失败”。</p>
 <button class="btn primary">保存研究复核</button></form>'''
+    body += """<details><summary>复核与比较说明</summary>
+<p>研究状态用于整理研究进度，账户和任务在各自页面管理。</p>
+<p>文件核验检查来源是否一致；结论还需结合统计结果和业务含义判断。</p>
+<p>各次尝试按原口径展示，收益比较和排名需要一致的比较口径。</p>
+<p>复核人使用本地署名。</p></details>"""
     body += (
         '</section><details class="panel"><summary>证据身份与来源明细</summary><pre>'
     )
