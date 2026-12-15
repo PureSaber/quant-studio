@@ -8,7 +8,7 @@ from pathlib import Path
 from quant_studio.datasets import DatasetStore, file_hash
 from quant_studio.recipes import _atomic
 from quant_studio.runtime import template_python
-from quant_studio.settings import setting
+from quant_studio.settings import template_workspace
 
 
 def capture(run_dir, template, snapshot, *, probe=False):
@@ -24,7 +24,7 @@ def capture(run_dir, template, snapshot, *, probe=False):
             "运行前的身份记录；外部行情文件与源码未复制封存。完整原生核验以报告为准。"
         ),
     }
-    workspace = setting("QUANT_WORKSPACE_ROOT")
+    workspace = template_workspace(template)
     checkout = (
         Path(workspace) / template.metadata.get("workspace_repo", "")
         if workspace

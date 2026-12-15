@@ -22,7 +22,12 @@ from quant_studio import QuantStudioError
 from quant_studio.flow import format_argv
 from quant_studio.nav import collect_outputs
 from quant_studio.runtime import template_python
-from quant_studio.settings import current_settings, setting, subprocess_environment
+from quant_studio.settings import (
+    configured_input,
+    current_settings,
+    subprocess_environment,
+    template_workspace,
+)
 from quant_studio.templates import (
     Template,
     apply_factor_selection,
@@ -183,7 +188,7 @@ def template_readiness(
     if template.kind == "synthetic":
         return Readiness(True, "可运行")
     repo = str(template.workspace_repo)
-    root = setting("QUANT_WORKSPACE_ROOT")
+    root = template_workspace(template)
     if not root:
         return Readiness(False, f"未设置 QUANT_WORKSPACE_ROOT，{repo} 只能预览")
     if not (Path(root) / repo).is_dir():
@@ -418,7 +423,7 @@ def run(
         return result
 
     safe_run_file(run_dir, loaded.report_name, {".html"})
-    workspace_value = setting("QUANT_WORKSPACE_ROOT")
+    workspace_value = template_workspace(loaded)
     if workspace_value:
         workspace_root = Path(workspace_value).resolve()
         cwd = (workspace_root / loaded.workspace_repo).resolve()
@@ -439,7 +444,7 @@ def run(
         return result
     if argv[0] != readiness.executable:
         raise QuantStudioError("运行环境配置在预检期间改变，请重新预览")
-    workspace_root = Path(setting("QUANT_WORKSPACE_ROOT")).resolve()
+    workspace_root = Path(template_workspace(loaded)).resolve()
     cwd = (workspace_root / loaded.workspace_repo).resolve()
     capture(run_dir, loaded, selected_snapshot, probe=True)
 
@@ -704,7 +709,7 @@ def preflight(
     if ready.runnable:
         if argv[0] != ready.executable:
             raise QuantStudioError("运行环境配置在预检期间改变，请重新预览")
-        cwd = Path(setting("QUANT_WORKSPACE_ROOT")).resolve() / loaded.workspace_repo
+        cwd = Path(template_workspace(loaded)).resolve() / loaded.workspace_repo
         result.status = "checking"
         _write_json(prepared.run_dir / "result.json", result.as_json())
         if control is not None:
@@ -984,20 +989,20 @@ def _snapshot_path(template: Template, snapshot: str | Path | None) -> Path | No
             raise QuantStudioError("该模板不接受外部数据目录")
         return None
     source = template.metadata["input_source"]
-    chosen = snapshot or setting(source["environment"])
+    chosen = snapshot or configured_input(template)
     if chosen:
         return Path(chosen).expanduser().resolve()
     profile = current_settings()
     if profile is not None and profile["environment"].get("QUANT_WORKSPACE_ROOT"):
         return None
-    root = setting("QUANT_WORKSPACE_ROOT")
+    root = template_workspace(template)
     if root and source.get("default"):
         return (Path(root) / template.workspace_repo / source["default"]).resolve()
     return None
 
 
 def _resolve_input_paths(template: Template, config: dict[str, Any]) -> None:
-    workspace = setting("QUANT_WORKSPACE_ROOT")
+    workspace = template_workspace(template)
     fields = template.metadata.get("input_paths", [])
     if not workspace or not fields:
         return

@@ -1,5 +1,6 @@
 """Navigation and template evidence labels shared by desktop and mobile."""
 
+import os
 from html import escape
 
 GROUPS = (
@@ -72,6 +73,18 @@ PRIMARY = (
 SECONDARY = (("strategy", "模板库", "/strategy"), ("setup", "设置", "/setup"))
 
 
+STUDIO_LINKS = (
+    ("overview", "研究首页", "/"),
+    ("data", "数据中心", "/data"),
+    ("durable", "因子研究", "/durable-research"),
+    ("strategy", "策略研究", "/research-map#strategies"),
+    ("experiments", "回测分析", "/experiments"),
+    ("accounts", "模拟跟踪", "/accounts"),
+    ("library", "研究成果", "/research-map#library"),
+    ("setup", "系统设置", "/setup"),
+)
+
+
 def navigation(active):
     aliases = {
         "research": "projects",
@@ -94,6 +107,15 @@ def navigation(active):
         "operations": "setup",
         "delivery": "setup",
     }
+    integrated = bool(os.getenv("QUANT_STUDIO_MAP"))
+    if integrated:
+        aliases.update(
+            projects="strategy",
+            research="strategy",
+            findings="library",
+            onboarding="strategy",
+            durable="durable",
+        )
     selected = aliases.get(active, active)
 
     def link(item):
@@ -103,12 +125,14 @@ def navigation(active):
         return f'<a class="nav{mark}" href="{href}"{current}>{label}</a>'
 
     parts = ['<a class="nav nav-create" href="/projects/new">＋ 新建研究</a>']
-    parts.extend(map(link, PRIMARY))
+    main = STUDIO_LINKS[:-1] if integrated else PRIMARY
+    secondary = STUDIO_LINKS[-1:] if integrated else SECONDARY
+    parts.extend(map(link, main))
     parts.append('<div class="nav-secondary">')
-    parts.extend(map(link, SECONDARY))
+    parts.extend(map(link, secondary))
     parts.append(link(("logout", "退出登录", "/logout")) + "</div>")
     label = next(
-        (label for key, label, _ in PRIMARY + SECONDARY if key == selected), "当前页面"
+        (label for key, label, _ in main + secondary if key == selected), "当前页面"
     )
     return "".join(parts), label
 

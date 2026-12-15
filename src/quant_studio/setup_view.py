@@ -99,6 +99,8 @@ def setup_body(store, csrf_token, *, profile=None, error="", reviewed=None):
             )
         )
     tool_names = {
+        "quant-agent": "研究助手",
+        "quant-workspace": "工作区工具",
         "quant-pipeline": "模拟跟踪工具",
         "quant-pipeline-frozen": "固定方案运行工具",
         "quant-pipeline-operations": "日常运行工具",

@@ -12,7 +12,7 @@ from pathlib import Path
 from threading import RLock
 
 from quant_studio import QuantStudioError
-from quant_studio.settings import current_settings, use_settings
+from quant_studio.settings import current_settings, input_key, use_settings
 from quant_studio.templates import load_template, template_ids
 
 SCHEMA = "quant-studio.settings/v1"
@@ -33,7 +33,8 @@ def repositories() -> list[str]:
         }
         - {None}
     ) + [
-        "quant-pipeline",
+        "quant-agent",
+        "quant-workspace",
         "quant-pipeline-frozen",
         "quant-pipeline-operations",
         "quant-pipeline-registration",
@@ -42,11 +43,15 @@ def repositories() -> list[str]:
 
 
 def input_sources() -> dict[str, dict]:
-    return {
-        source["environment"]: source
-        for key in template_ids()
-        if (source := load_template(key).metadata.get("input_source"))
-    }
+    inputs = {}
+    for key in template_ids():
+        template = load_template(key)
+        source = template.metadata.get("input_source")
+        if source:
+            inputs.setdefault(source["environment"], source)
+            if input_key(template) != source["environment"]:
+                inputs[input_key(template)] = {**source, "label": template.title}
+    return inputs
 
 
 def empty_profile() -> dict:
@@ -235,8 +240,7 @@ def validate_profile(profile: dict) -> list[tuple[str, str]]:
         for key in template_ids():
             template = load_template(key)
             ready = template_readiness(template)
-            source = template.metadata.get("input_source", {})
-            selected_input = profile["environment"].get(source.get("environment"))
+            selected_input = profile["environment"].get(input_key(template))
             selected_python = (
                 template.metadata.get("runtime_key")
                 or template.metadata.get("workspace_repo")

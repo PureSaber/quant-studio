@@ -76,6 +76,27 @@ def _raw_request(server, method, path, *, headers, body=""):
     return response.status, dict(response.getheaders()), payload
 
 
+def test_research_snapshot_home_and_workbench(tmp_path, monkeypatch):
+    snapshot = tmp_path / "map.json"
+    snapshot.write_text('{"rows":[]}', encoding="utf8")
+    monkeypatch.setenv("QUANT_STUDIO_MAP", str(snapshot))
+    server, thread = _start_http_server(tmp_path)
+    try:
+        for path in ("/", "/research-map", "/?workbench=1"):
+            status, _, body = _request(
+                server, "GET", path, host=f"127.0.0.1:{server.server_port}"
+            )
+            assert status == 200
+            if "workbench" in path:
+                assert b'href="/research-map"' in body
+            else:
+                assert b'href="#library"' in body
+    finally:
+        server.shutdown()
+        thread.join()
+        server.server_close()
+
+
 def test_home_has_all_builtin_research_cards_and_one_synthetic_card():
     page = render_home()
 

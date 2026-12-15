@@ -16,7 +16,7 @@ from quant_studio.recipes import (
     recipe_template,
 )
 from quant_studio.runner import run
-from quant_studio.settings import setting
+from quant_studio.settings import configured_input
 from quant_studio.templates import load_template, render_template, template_ids
 
 _LABELS = {
@@ -369,9 +369,7 @@ def editor_body(
     target = f"/research/{record['id']}" if record else "/research/new"
     name = record["name"] if record else template.title + " · 我的研究"
     source = template.metadata.get("input_source", {})
-    snapshot = (
-        (record or {}).get("snapshot") or setting(source.get("environment", "")) or ""
-    )
+    snapshot = (record or {}).get("snapshot") or configured_input(template) or ""
     revision = (record or {}).get("revision", "")
     selected_dataset = selected_dataset or (record or {}).get("dataset_id")
     selected_item = next(
@@ -744,7 +742,7 @@ class ResearchHandler:
 
                 snapshot = DatasetStore(self.runs_root).select(dataset_id, template_id)
             source = template.metadata.get("input_source", {})
-            snapshot = snapshot or setting(source.get("environment", "")) or ""
+            snapshot = snapshot or configured_input(template) or ""
             native = _single(data, "native_config", "")
             base = old["config"] if old else render_template(template).config
             cli_base = (
