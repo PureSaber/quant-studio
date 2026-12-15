@@ -1,0 +1,274 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>研究控制台 · Quant Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f6;color:#182f39;font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+header{background:#112d37;color:white}header div,main{max-width:1190px;margin:auto;padding:18px 4%}header div,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header a{color:#b4e7dc;margin-left:auto}a{color:#087869;text-decoration:none}header b{letter-spacing:2px}
+h1{font-size:clamp(23px,3vw,33px);line-height:1.4;margin:18px 0 8px}h2{font-size:19px;margin:0 0 9px}p{margin:6px 0 14px}small,.muted{color:#566c75;font-size:13px}
+nav{border-bottom:1px solid #ccd7d9;gap:24px}nav a{padding:10px 0;border-bottom:3px solid transparent;color:#53666e}nav a.on{color:#006d62;border-color:#078775;font-weight:700}
+section,article{background:white;padding:22px;border:1px solid #dae3e4;border-radius:14px;margin-top:16px;min-width:0}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:16px}
+.map{grid-template-columns:minmax(250px,1fr) minmax(0,1.6fr)}
+button,input,select{font:inherit;color:inherit;padding:7px 12px;border:1px solid #cddadb;background:white;border-radius:8px;max-width:100%}
+button,summary,select{cursor:pointer}button:hover,.onbtn{background:#e2f4ef;color:#006952;border-color:#69ac9d}
+input{flex:1;min-width:160px}strong{color:#007667}b.num{font-size:30px;font-variant-numeric:tabular-nums}
+.track{background:#e1ebe9;border-radius:6px;overflow:hidden;height:10px;margin:12px 0}.track div{background:#c47436;height:100%}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{padding:10px;border-bottom:1px solid #e2eaea;text-align:right}th:first-child,td:first-child{text-align:left}th{font-size:13px;color:#547078}
+.scroll{overflow:auto}.list{max-height:570px;overflow:auto;padding-right:6px}.list button{display:block;width:100%;text-align:left;margin:5px 0}.list small{display:block}
+details{margin-top:14px;border-top:1px solid #dfe8e8;padding:12px 0;overflow-wrap:anywhere}summary{font-weight:600}
+.tag{font-size:12px;color:#17645a;background:#e1f2ee;padding:4px 9px;border-radius:6px}
+#plot{width:100%;display:block;touch-action:pan-y}footer{margin:22px 0;color:#587078;font-size:13px}
+@media(max-width:760px){.grid{display:block}.list{max-height:220px}section,article{padding:14px}nav{gap:16px}td,th{padding:7px}}
+body{overflow-wrap:anywhere}.hero{padding:28px 0 14px}.hero h1{margin:5px 0 10px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:12px 0 18px}
+.card{display:flex;flex-direction:column;background:white;color:#18323a;border:1px solid #d7e2e3;border-radius:14px;padding:22px}
+.card:hover{border-color:#168574;box-shadow:0 4px 15px #08363b0c}
+.card h2,.step h2{margin:8px 0}.card p{flex:1}.cards>a.card:first-child{background:#123b44;color:white}
+.cards>a.card:first-child small,.cards>a.card:first-child strong{color:#a4ead7}.action{background:#dff2ed}.action b{color:#096756}
+.step{display:grid;grid-template-columns:2fr 3fr;gap:14px}.step .row{margin-top:10px}
+iframe{width:100%;height:70vh;border:1px solid #dae3e4}pre{white-space:pre-wrap;overflow:auto;max-height:60vh;padding:12px;background:#f4f6f6}
+@media(max-width:1020px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.cards,.step{grid-template-columns:minmax(0,1fr)}nav{gap:3px 15px}nav a{font-size:14px}header div{font-size:13px;gap:4px}.hero{padding:15px 0 0}}
+.activity{display:grid;grid-template-columns:1fr 1fr;gap:16px}.activity section{margin:0}.activity h2 a{font-size:14px}.entry{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #e3eceb}.entry small{white-space:nowrap}.tools{gap:12px 22px;margin:10px 0 18px}.tools a,.plan{font-weight:600}.tools a:first-child,.plan{background:#087869;color:white;padding:7px 12px;border-radius:7px}.plan{margin:0 0 12px;font-size:14px}#choices article{margin:0}.hero{padding-top:18px}nav{gap:4px clamp(12px,2vw,26px)}.hero .row{justify-content:space-between}.hero .row a:last-child{font-weight:600}
+@media(max-width:740px){.activity{grid-template-columns:1fr}.activity section{overflow:hidden}nav{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;text-align:center}nav a{padding:6px 0;font-size:13px}}
+</style>
+<header><div><b>QUANT STUDIO</b> / 研究控制台<a id="workbench" href="/?workbench=1">工作台 ↗</a></div></header>
+<main><nav><a href="#home">研究首页</a><a href="#library">成果与实验</a><a href="#flow">研究流程</a><a href="#case">策略对比</a><a href="#map">仓库地图</a><a href="#audit">仓库体检</a></nav>
+<div id="view"></div><footer id="stamp"></footer></main>
+<script type="application/json" id="data">__SNAPSHOT__</script>
+<script>
+const $=id=>document.getElementById(id), D=JSON.parse($('data').textContent), R=D.rows, E=D.example;
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const pct=x=>(100*x).toFixed(2)+'%', view=$('view');
+if(location.protocol==='file:') $('workbench').hidden=true;
+$('stamp').textContent='本机快照 '+D.time+'　·　能力清单 '+D.asof+'　·　手动刷新，未连接实盘';
+const names={blend_4w:'六模型',ridge_4w:'Ridge 基础版',blend_buffer:'六模型 · 保留旧仓',ridge_buffer:'Ridge · 保留旧仓',ridge_risk:'Ridge · 行业配对与风控',ridge_quality:'风控 + 质量评分',augmented:'风控 + 财报重训'};
+function overview(){
+if(!E){view.innerHTML='<h1>缺少本地实验结果</h1><a href="#map">浏览仓库地图 →</a>';return}
+view.innerHTML=`<h1>回撤变小了，收益相差多少？</h1><a href="#library/us2">查看原报告与实验记录 →</a>
+<p class="muted">美股多空研究 · 第二轮　/　${esc(E.start)} 至 ${esc(E.end)}　/　10 万美元模拟账户，四批轮换</p>
+<div class="grid"><section><h2>同样的起始资金，两个账户怎么走？</h2>
+<div class="row"><strong>━ Ridge 基础版</strong><b style="color:#ac5a20">━ 行业配对与风控</b></div>
+<svg id="plot" viewBox="0 0 640 252" role="img" aria-label="两个模拟账户的每日净值，单位美元"></svg><small id="point"></small></section>
+<article><span class="tag">未建仓的批次</span><p><b class="num">${E.blocked} / ${E.total}</b> 次</p>
+<div class="track"><div style="width:${100*E.blocked/E.total}%"></div></div>
+<p>约 ${(100*E.blocked/E.total).toFixed(1)}% 的换仓日，当批股票无法同时满足行业配对、个股上限和市场敏感度要求。其他批次仍可能持仓。</p>
+<b>下一步怎么查？</b><p>固定选股和费用，单独调整市场敏感度上限，比较建仓率、收益与回撤。现有对照同时改变了多项条件。</p>
+<a href="#map/quant-portfolio">看资金分配模块 →</a></article></div>
+<section><div class="row"><h2>七个策略，前后两段表现</h2><select id="period" aria-label="研究区间"><option value="evaluation">2023 起 · 后段复核</option><option value="development">2018–2022 · 选模期</option></select></div>
+<p id="lead"></p><div class="scroll"><table><thead><tr><th>每批持有四周</th><th>年化净收益</th><th>最大回撤</th><th>平均总敞口</th><th>成交笔数</th></tr></thead><tbody id="metrics"></tbody></table></div>
+<details><summary>如何读表？</summary>年化净收益把扣费后的表现折算到一年。最大回撤是从高点到之后低点的最大跌幅。总敞口是多头与空头市值绝对值之和除以净值。各段分别从 10 万美元起算。切换区间仅影响本表。历史选模与事后分析均可能高估未来表现。</details></section>
+<section><h2>从 CrunchDAO 比赛到美股模拟</h2>
+<p>比赛用匿名特征给标的打分。留出的 ${E.weeks} 周中，预测与目标的平均相关系数为 <strong>${E.score.toFixed(4)}</strong>，表示弱正相关，不能当作收益率。</p>
+<p>美股实验重新计算价量特征，用未来四周收益重新训练。Ridge 是给各项特征分配权重、同时限制权重过大的线性模型。</p>
+<div class="row">${['data-kit','factors','us-equity','portfolio','execution','lab'].map(x=>jump('quant-'+x)).join(' → ')}</div>
+<details><summary>核对数据来源与费用</summary>本地版本 ${esc(E.version)} / holdout.parquet，按周计算 winner 与 target 的 Pearson 相关系数。美股结果来自 work/us-v2 下的 evaluation_extra.csv、diagnostics.csv（shared 账户）和 feasibility.csv（后段 ridge_risk）。单边费率 0.05%，最低 0.35 美元且不超过成交额 1%，借券年费 1%。两项研究使用不同数据。未下单。</details></section>`;
+$('period').onchange=table;table();plot()
+}
+function table(){
+const rows=E.results.filter(r=>r.period===$('period').value), get=k=>rows.find(r=>r.name==='shared_'+k);
+const b=get('ridge_4w'),r=get('ridge_risk'),delta=(k)=>((r[k]-b[k])*100).toFixed(2);
+$('lead').textContent='相对 Ridge 基础版，风控版年化收益变化 '+delta('annualized_return')+' 个百分点，最大回撤幅度变化 '+(-delta('max_drawdown')).toFixed(2)+' 个百分点。';
+$('metrics').innerHTML=rows.map(r=>`<tr><td>${esc(names[r.name.slice(7)]||r.name)}</td><td>${pct(r.annualized_return)}</td><td>${pct(r.max_drawdown)}</td><td>${pct(r.gross)}</td><td>${Number(r.orders).toLocaleString()}</td></tr>`).join('')
+}
+function plot(){
+const s=E.series,n=s.length-1,x=i=>64+555*i/n, values=s.flatMap(r=>r.slice(1)),lo=Math.floor(Math.min(...values)/5000)*5,hi=Math.ceil(Math.max(...values)/5000)*5,y=v=>217-194*(v/1000-lo)/(hi-lo);
+let svg='';
+for(let k=lo;k<=hi;k+=5) svg+=`<path d="M64 ${y(k*1000)}h555" stroke="${k===100?'#90a4a7':'#e2eceb'}"/><text x="1" y="${y(k*1000)+5}">$${k}k</text>`;
+for(let i=0;i<=n;i++) if(!i||s[i][0].slice(0,4)!==s[i-1][0].slice(0,4)) svg+=`<text x="${x(i)}" y="246">${Number(s[i][0].slice(0,4))}</text>`;
+$('plot').innerHTML='<g fill="#546d75" font-size="15">'+svg+'</g>'+[1,2].map(j=>`<polyline fill="none" stroke="${j===1?'#007667':'#c47436'}" stroke-width="2" points="${s.map((r,i)=>x(i)+','+y(r[j])).join(' ')}"/>`).join('')+'<path id="cursor" stroke="#6d8791" stroke-dasharray="4 4"/>';
+function show(i){$('cursor').setAttribute('d','M'+x(i)+' 20v198');$('point').textContent=s[i][0]+'　基础版 $'+Math.round(s[i][1]).toLocaleString()+'　风控版 $'+Math.round(s[i][2]).toLocaleString()}
+$('plot').onpointermove=e=>show(Math.max(0,Math.min(n,Math.round((e.offsetX*640/$('plot').clientWidth-64)*n/555))));show(n)
+}
+function find(id){return R.find(r=>r.id===id)}
+function jump(id){return `<a href="#map/${encodeURIComponent(id)}">${esc(find(id)?.title||id)}</a>`}
+const lines=a=>a.map(esc).join('<br>')||'未登记';
+function map(id){
+view.innerHTML=`<h1>一项研究会用到哪些仓库？</h1><p>从数据开始，沿下方环节查看各仓库的职责。点击模块查看它与其他仓库怎样协作。</p>
+<div class="row" id="steps">${D.groups.map((g,i)=>`<button data-i="${i}">${i+1}　${esc(g)}</button>`).join('')}</div>
+<div class="grid map"><section><input type="search" placeholder="搜索全部仓库、用途或功能" aria-label="搜索仓库" id="query"><p id="count"></p><div class="list" id="list"></div></section><article id="detail"></article></div>`;
+let group=find(id)?.group??-1;
+function list(chosen){
+const q=$('query').value.toLowerCase().trim(),rows=R.filter(r=>q?[r.title,r.id,r.why,...r.functions].join(' ').toLowerCase().includes(q):group<0||r.group===group);
+$('count').textContent=rows.length+' 个仓库';
+document.querySelectorAll('#steps button').forEach(b=>b.classList.toggle('onbtn',!q&&+b.dataset.i===group));
+$('list').innerHTML=rows.map(r=>`<button data-id="${esc(r.id)}">${esc(r.title)}<small>${esc(r.id)}</small></button>`).join('');
+$('list').querySelectorAll('button').forEach(b=>b.onclick=()=>detail(find(b.dataset.id)));
+detail(rows.find(r=>r.id===chosen)||rows[0])
+}
+function detail(r){
+if(!r){$('detail').textContent='没有找到匹配项，请换一个关键词。';return}
+$('list').querySelectorAll('button').forEach(b=>b.classList.toggle('onbtn',b.dataset.id===r.id));
+const links=key=>D.links.filter(l=>l[key]===r.id).map(l=>jump(l[key==='to'?'from':'to'])+' · '+esc(l.contract)).join('<br>')||'清单未登记';
+$('detail').innerHTML=`<span class="tag">${esc(D.groups[r.group])}</span><h1>${esc(r.title)}</h1><small>${esc(r.id)}</small>
+<p>${esc(r.why)}。</p><h2>上游提供什么</h2><p>${links('to')}</p><h2>下游如何使用</h2><p>${links('from')}</p>
+<small>以上为能力清单声明的协作关系，未逐条执行。</small>
+<details open><summary>数据现状与待解决问题</summary>${esc(r.status)}<p>${lines(r.gaps)}</p></details>
+<details><summary>功能和入口</summary>${lines(r.functions)}<p>${lines(r.entries)}</p>本地项目命令<br>${lines(r.commands||[])}</details>
+<details><summary>本机源码中的跨仓导入线索</summary>${Object.entries(r.imports).map(([k,v])=>jump(k)+' · '+esc(v)).join('<br>')||'未匹配到静态导入'}<p>按模块名搜索，可能包含可选路径或示例，也可能遗漏动态导入。</p></details>
+<details><summary>核验文件与版本</summary>${esc(r.head||'未检出')}<p>${lines(r.evidence)}</p>缺失文件　${r.missing?.length?lines(r.missing):"无记录"}<p>导入检查　${esc(r.probe||"未检查")}</p></details>`
+}
+$('query').oninput=()=>{group=-1;list()};
+$('steps').querySelectorAll('button').forEach(b=>b.onclick=()=>{group=group===+b.dataset.i?-1:+b.dataset.i;$('query').value='';list()});list(id)
+}
+function audit(){
+const local=R.filter(r=>r.head),total=k=>local.reduce((s,r)=>s+r[k],0);
+view.innerHTML=`<h1>${local.length} / ${R.length} 个仓库已检出</h1>
+<p>包入口导入通过 ${local.filter(r=>r.probe==="通过").length} 个。扫描 ${total('source')} 个 Python 文件，另识别 ${total('tests')} 个测试文件。发现 ${local.flatMap(r=>r.errors).length} 个语法或读取异常，${local.flatMap(r=>r.missing).length} 项证据路径缺失。</p>
+<section><h2>哪些地方值得先查？</h2>
+<p>${jump('quant-workspace')} 与 ${jump('quant-infra-workspace')} 都涉及仓库检查，先比对日常使用的检查项。实验追踪先看 ${jump('quant-lab')}，报告展示再看 ${jump('quant-report-hub')}。职责接近不能证明重复运行。</p>
+<small>导入检查仅在 CrunchDAO 环境加载包入口，不运行策略。缺依赖不代表独立环境不可用。静态检查覆盖 Git 已跟踪的源码语法、清单路径和工作区状态。测试文件按 test_ 前缀计数，未运行各仓测试或认证真实数据。星号表示扫描时存在未提交改动。</small></section>
+<section class="scroll"><table><thead><tr><th>仓库 / 查看详情</th><th>本机导入</th><th>最近提交</th><th>版本</th><th>源码</th><th>测试文件</th><th>证据缺失</th><th>语法异常</th></tr></thead><tbody>${R.map(r=>`<tr><td>${jump(r.id)}<small>　${esc(r.id)}</small></td>${r.head?`<td>${esc(r.probe||"未检查")}</td><td>${esc(r.date)}</td><td>${esc(r.head.slice(0,8))}${r.dirty?' *':''}</td><td>${r.source}</td><td>${r.tests}</td><td>${r.missing.length}</td><td>${r.errors.length}</td>`:'<td colspan="7">未检出</td>'}</tr>`).join('')}</tbody></table></section>`
+}
+const projects=D.projects||[];
+const studies=projects.flatMap(p=>p.studies);
+const runs=studies.flatMap(s=>Object.values(s.runs));
+const reports=projects.flatMap(p=>p.reports);
+const totalEvents=runs.reduce((n,r)=>n+r.length,0);
+const project=k=>projects.find(p=>p.key===k);
+function findings(){
+ const us=project('us')?.returns;
+ const metric=k=>E?.results.find(r=>r.period==='evaluation'&&r.name==='shared_'+k);
+ const base=metric('ridge_4w'), risk=metric('ridge_risk');
+ function pair(key,label){
+  const text=project(key)?.reports[0]?.content||'';
+  const row=text.split('\n').map(line=>line.split('|').map(v=>v.trim())).find(v=>v[1]===label);
+  return row?.slice(2,4).map(v=>parseFloat(v));
+ }
+ const [dd,benchmarkDD]=pair('timing','最大回撤')||[];
+ const [ret,benchmarkRet]=pair('timing','累计收益')||[];
+ const [strategy]=pair('etf','base')||[], [hold]=pair('etf','buy_hold')||[];
+ const format=x=>x.toFixed(2)+'%';
+ return [
+ ['us2','美股第二轮','风控的代价',base&&risk?
+  `基础版 → 风控版<br>年化净收益　<b>${pct(base.annualized_return)} → ${pct(risk.annualized_return)}</b><br>最大回撤　　<b>${pct(base.max_drawdown)} → ${pct(risk.max_drawdown)}</b>`:'查看后段复核', 'case'],
+ ['us','美股第一轮','小额交易怕最低收费',us?`按成交额收费，全期累计净收益 ${pct(us[0])}。加入每笔 0.35 美元最低收费后剩 ${pct(us[1])}。`:'查看成本对照'],
+ ['etf','ETF 风险研究','能跑赢买入持有吗？',[strategy,hold].every(Number.isFinite)?
+  `三折历史验证中，基础策略净收益 ${format(strategy)}，买入持有 ${format(hold)}。${strategy<=hold?'基础策略没有跑赢。':''}`:'查看滚动验证'],
+ ['timing','沪深 300 择时','回撤和收益如何变化？',[dd,benchmarkDD,ret,benchmarkRet].every(Number.isFinite)?
+  `最大回撤 ${format(dd)}，同期指数 ${format(benchmarkDD)}。累计收益 ${format(ret)}，指数为 ${format(benchmarkRet)}。`:'查看择时复核'],
+ ['contest','CrunchDAO 比赛','预测能对上结果吗？',E?`留出 ${E.weeks} 周的平均相关系数为 ${E.score.toFixed(4)}。它衡量预测和目标的关系，不能换算成账户收益。`:'查看比赛报告']
+ ];
+}
+
+const live=location.protocol==='file:'?null:D.live;
+if(live){
+ const nav=document.querySelector('nav');
+ $('workbench').textContent='原工作台 ↗';
+ nav.innerHTML=live.links.map(([k,label,path])=>`<a data-key="${k}" href="${path==="/"?"#home":path.replace("/research-map#","#")}">${esc(label)}</a>`).join('');
+ $('stamp').textContent='历史研究快照 '+D.time+' · 项目与方案随页面刷新 · 仅研究和模拟';
+}
+function activity(){
+ if(!live)return '';
+ const line=(path,label,note)=>`<a class="entry" href="${path}"><span>${esc(label)}</span><small>${esc(note)} ↗</small></a>`;
+ const projects=live.projects.slice(0,3).map(p=>line('/projects/'+encodeURIComponent(p.id),p.name,'继续')).join('');
+ const runs=live.runs.slice(0,3).map(r=>line('/experiments/'+encodeURIComponent(r.run_id),r.title,r.status)).join('');
+ return `<div class="activity"><section><h2>我的研究项目　<a href="/projects">${live.projects.length} 项 →</a></h2>${projects||'<a href="/projects/new">建立第一个项目 →</a>'}</section>
+ <section><h2>最近的方案运行　<a href="/experiments">全部记录 →</a></h2>${runs||'<p class="muted">还没有方案运行。可以从已保存的样例开始。</p>'}<a href="/durable-research">查看后台因子任务 →</a></section></div>`;
+}
+function strategies(){
+ if(!live)return dashboard();
+ view.innerHTML=`<h1>策略研究</h1><div class="row tools"><a href="/projects/new">＋ 新建研究</a><a href="/projects">我的项目</a><a href="/research">已存方案 · ${live.recipes.length}</a><a href="/batches">批量实验</a><a href="/onboarding">从数据开始</a></div>
+ <p>先选研究问题。已有配套方案的模板可以直接打开方案，核对股票名单、基准与日期。样例标签记录 ${esc(D.template_summary?.date||"")} 的本机验证，使用当时的配套方案和输入。新建项目时请核对默认参数。</p>
+ <div class="row"><input id="strategy-search" type="search" placeholder="按名称、用途或仓库搜索" aria-label="搜索研究模板"><select id="strategy-filter" aria-label="筛选研究模板"><option value="">全部模板</option><option value="saved">已有方案</option></select><strong id="total"></strong></div><div id="choices" class="cards"></div>`;
+ function listTemplates(){
+ const term=$('strategy-search').value.trim().toLowerCase();
+ const cards=live.templates.map(t=>{
+  const plans=live.recipes.filter(r=>r.template_id===t.id);
+  if($('strategy-filter').value&&!plans.length)return '';
+  if(![t.id,t.title,t.summary,t.repo,...plans.map(p=>p.name)].join(' ').toLowerCase().includes(term))return '';
+  return `<article class="card"><small>${esc(t.repo)}${D.template_summary?.examples[t.id]?"　·　"+esc(D.template_summary.examples[t.id])+"样例已通过":""}</small><h2>${esc(t.title)}</h2><p>${esc(t.summary)}</p>${plans.map(p=>`<a class="plan" href="/research/${encodeURIComponent(p.id)}">打开方案 · ${esc(p.name)} →</a>`).join('')}<div class="row"><a href="/templates/${encodeURIComponent(t.id)}">查看模板</a><a href="/projects/new?template=${encodeURIComponent(t.id)}">新建项目 →</a></div></article>`;
+ }).filter(Boolean);
+ $('choices').innerHTML=cards.join('')||'<p>没有匹配的模板，试试其他关键词。</p>';
+ $('total').textContent=cards.length+' 个模板';
+ }
+ $('strategy-search').oninput=listTemplates;$('strategy-filter').onchange=listTemplates;listTemplates()
+}
+
+function dashboard(){
+ if(!projects.length)return overview();
+ view.innerHTML=`<div class="hero"><small>研究摘要　/　历史模拟　·　<a href="#flow">研究流程</a>　·　<a href="#map">仓库地图</a></small>
+ <h1>研究发现与下一步</h1>
+ <div class="row"><a href="#library">${projects.length} 个项目　·　${reports.length} 份报告　·　${studies.length} 项登记研究　·　${runs.length} 次运行　·　${totalEvents} 条事件　→</a>${live?'<a href="#strategies">开始研究 · '+live.templates.length+' 个模板 →</a>':''}</div></div>
+ <div class="cards">${findings().map(([key,label,title,body,target])=>`<a class="card" href="#${target||'library/'+key}"><small>${label}${target&&E?'　/　'+esc(E.start)+' 至 '+esc(E.end):''}</small><h2>${title}</h2><p>${body}</p><strong>${target?'比较七个策略':'查看研究记录'} →</strong></a>`).join('')}
+ <a class="card action" href="#flow"><small>下一步研究</small><h2>是哪条规则挡住了建仓？</h2><p>固定股票、费用和换仓日，只改组合对大盘的敏感度上限，再比较建仓次数、净收益和回撤。</p><b>沿研究流程检查 →</b></a></div>
+ <p class="muted">各项目使用不同区间和费用，不能按这些数字直接排名。运行完成只说明实验执行完毕。</p>${activity()}`;
+}
+function flow(){
+ const steps=[
+ ['提出问题','加入风控后，少跌的代价是什么？','先选基础版做对照，写下要比较的收益、回撤和费用。','lab','library/us2','看研究登记'],
+ ['准备数据','当时能看到哪些数据？','按交易日对齐行情和已发布的财报，检查缺失日期。','data-kit','library/us','看美股样本'],
+ ['筛选股票','模型如何给股票排序？','用前段数据选模型，后段单独复核，避免用结果倒选模型。','factors','case','对照两个区间'],
+ ['分配资金','为什么有些批次没买入？',E?`后段 ${E.total} 次换仓中有 ${E.blocked} 批没建仓。检查行业配对、个股上限和大盘敏感度。`:'核对行业配对和仓位上限。','portfolio','case','看建仓情况'],
+ ['模拟成交','扣完费用还剩多少？','把目标仓位换成订单，计入最低佣金和借券费用。','execution','library/us','看收费对照'],
+ ['复核结果','是否值得继续？','和基准比较，保留落后的结果。下次实验只改一个条件，留出新数据。','report-hub','library/etf','看未胜过基准的案例']
+ ];
+ view.innerHTML=`<h1>一次研究怎么做？</h1><p>以美股风控为主线。每一步都能查看案例和相关工具，工具链接表示用途，不代表本次实际调用。</p>
+ ${steps.map(([stage,q,body,repo,link,label],i)=>`<section class="step"><div><strong>0${i+1}　${stage}</strong><h2>${q}</h2></div><div>${body}<div class="row"><a href="#${link}">${label} →</a> · ${jump('quant-'+repo)}</div></div></section>`).join('')}`;
+}
+function library(key,query='',state=''){
+ const p=project(key);
+ view.innerHTML=`<h1>成果与实验</h1>${live?'<div class="row tools"><a href="/experiments">工作台运行记录</a><a href="/projects/findings">项目结论</a><a href="/results">结果比较</a></div><h2>历史报告与实验库</h2>':''}<div class="row"><select id="project" aria-label="项目"><option value="">全部项目</option>${projects.map(x=>`<option value="${x.key}" ${p===x?'selected':''}>${esc(x.title)}</option>`).join('')}</select>
+ <input id="search" type="search" placeholder="搜索项目、报告正文、编号或参数" aria-label="搜索成果">
+ <select id="status" aria-label="运行状态"><option value="">全部运行状态</option>${[...new Set(runs.map(r=>r[0].status))].map(s=>`<option value="${esc(s)}">${esc(statusName(s))}</option>`).join('')}</select></div>
+ <p class="muted" id="count"></p><div id="results"></div>${activity()}`;
+ $('project').onchange=()=>{
+  const next='library/'+$('project').value;
+  history.replaceState(null,'','#'+next);
+  library($('project').value,$('search').value,$('status').value);
+ };
+ $('search').value=query;$('status').value=state;
+ $('status').onchange=filter;$('search').oninput=filter;
+ function filter(){
+  const q=$('search').value.trim().toLowerCase(),status=$('status').value;
+  const match=(...v)=>v.join(' ').toLowerCase().includes(q);
+  let n=0,a=0,e=0;
+  $('results').innerHTML=(p?[p]:projects).map(x=>{
+   const files=x.reports.filter(f=>!status&&match(x.title,f.path,f.content,f.version));
+   n+=files.length;
+   const groups=x.studies.map(s=>{
+    const rows=Object.entries(s.runs).filter(([id,events])=>(!status||events[0].status===status)&&match(x.title,s.id,id,JSON.stringify(events)));
+    if(!rows.length&&(status||!match(x.title,s.id)))return '';
+    a+=rows.length;e+=rows.reduce((sum,[,events])=>sum+events.length,0);
+    return `<details data-study="${esc(s.id)}"><summary>研究 ${esc(s.id)}　·　${rows.length} 次运行</summary><small>登记时间 ${esc(s.date||'未知')}　·　${esc(x.db)}</small>
+    ${rows.map(([id,events])=>`<details><summary>${esc(statusName(events[0].status))}　${esc(events[0].at.slice(0,10))}　·　${events.length} 条事件　<small>${esc(id)}</small></summary>
+    ${events.map(t=>`<details><summary>#${t.seq}　${esc(statusName(t.status))}　${esc(t.at)}</summary><pre>${esc(pretty(t.payload))}</pre></details>`).join('')}</details>`).join('')}</details>`;
+   }).join('');
+   if(!files.length&&!groups&&(q||status))return '';
+   return `<section><h2>${esc(x.title)}</h2>${x.issues.map(esc).join(' · ')}
+   ${files.map(f=>`<details class="report"><summary>查看原文　${esc(f.version||f.path.split('/').at(-2))} ${E&&E.version===f.version?' · 当前版本':''}</summary>
+   <p class="muted">${esc(f.path)}　·　${f.study?'<button data-link="'+esc(f.study)+'">查看对应研究 '+esc(f.study)+'</button>':x.db?'无同号登记':'历史文档'}</p><div data-index="${reports.indexOf(f)}"></div></details>`).join('')}${groups}</section>`;
+  }).join('')||'<section>没有匹配的结果，请换个关键词或清除筛选。</section>';
+  $('count').textContent=`${n} 份报告 · ${a} 次运行 · ${e} 条事件。状态按最后一条事件判断，筛选状态时只显示运行。`;
+  document.querySelectorAll('[data-link]').forEach(btn=>btn.onclick=()=>{
+   $('search').value=btn.dataset.link;
+   const title=btn.closest('section').querySelector('h2').textContent;
+   filter();
+   const study=[...document.querySelectorAll('[data-study]')].find(el=>
+    el.dataset.study===btn.dataset.link&&el.closest('section').querySelector('h2').textContent===title);
+   if(study){study.open=true;study.scrollIntoView()}
+  });
+  document.querySelectorAll('.report').forEach(d=>d.ontoggle=()=>{
+   const box=d.querySelector('[data-index]'), f=reports[box.dataset.index];
+   if(!d.open||box.childElementCount)return;
+   if(f.path.endsWith('.md')){const pre=document.createElement('pre');pre.textContent=f.content;box.append(pre);return}
+   const frame=document.createElement('iframe');
+   frame.title=f.path;frame.setAttribute('sandbox','');
+   frame.srcdoc=`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'">`+f.content;
+   box.append(frame);
+  });
+ }
+ filter();
+}
+function statusName(s){return ({completed:'已完成',running:'开始运行',failed:'失败'})[s]||s}
+function pretty(s){try{return JSON.stringify(JSON.parse(s),null,2)}catch{return s}}
+function route(){
+const [page,id]=(location.hash.slice(1)||'home').split('/');
+document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+page));
+if(page==='strategies')strategies();else if(page==='map')map(id);else if(page==='audit')audit();else if(page==='library')library(id);else if(page==='flow')flow();else if(page==='case')overview();else dashboard();if(live){
+ view.insertAdjacentHTML('beforeend','<div class="row tools"><a href="#home">研究首页</a><a href="#flow">研究流程</a><a href="#case">策略对比</a><a href="#map">仓库地图</a><a href="#audit">仓库体检</a></div>');
+}window.scrollTo(0,0)
+}
+window.onhashchange=route;route()
+</script></html>

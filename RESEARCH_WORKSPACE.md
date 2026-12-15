@@ -101,7 +101,29 @@ Notebook在登录用户的操作系统权限下运行，仅适合单用户可信
 ## 连接研究助手
 
 先在quant-agent的独立环境中按其`requirements.lock`安装对应工作台助手提交，遵循该仓库安装说明。
-在Studio已有运行环境配置`python_by_repo`中配置`quant-agent`解释器。
+将 `quant-agent` 映射到该环境的 Python 绝对路径。下面的路径是示例，需替换为本机实际位置。
+
+- 网页设置由配置向导写入 `--settings` 指定文件，默认位于研究记录目录下的 `studio-settings.json`。若向导提供 `quant-agent`，在该项选择解释器、预览并保存。文件结构示例：
+
+```json
+{
+  "schema_version": "quant-studio.settings/v1",
+  "environment": {"QUANT_WORKSPACE_ROOT": "D:/quant"},
+  "python_by_repo": {"quant-agent": "D:/quant/quant-agent/.venv/Scripts/python.exe"}
+}
+```
+
+- 对于没有该选项的版本，或需要外部维护解释器映射的部署，启动服务前将 `QUANT_STUDIO_RUNTIMES` 设为独立 JSON 文件的绝对路径。文件结构示例：
+
+```json
+{
+  "schema_version": "quant-studio.runtimes/v1",
+  "python_by_repo": {"quant-agent": "D:/quant/quant-agent/.venv/Scripts/python.exe"}
+}
+```
+
+两个文件分开保存。同名解释器优先使用网页设置，缺项时再查独立运行配置。启动后在项目中预览证据，选择离线整理，核对回执中的引用和 `model_invoked=false`。
+
 默认只离线整理证据。在线建议另需服务端设置`QUANT_AGENT_LLM_OK=1`、`QUANT_STUDIO_ASSISTANT_MODEL`和模型供应商凭据。
 网页只在用户点击“同意发送这些内容并生成建议”后发送上方问题与摘要。
 

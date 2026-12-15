@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import secrets
 import threading
 from html import escape
@@ -76,7 +77,7 @@ from quant_studio.research_panel import load_timing_view, timing_panel
 from quant_studio.research_web import ResearchHandler
 from quant_studio.run_record import load_run_result
 from quant_studio.runner import preflight, run, safe_run_file, template_readiness
-from quant_studio.settings import setting, use_settings
+from quant_studio.settings import configured_input, setting, use_settings
 from quant_studio.setup import SettingsStore, profile_from_form
 from quant_studio.setup_view import setup_body
 from quant_studio.table_view import html_table
@@ -169,9 +170,15 @@ href="/projects/{p["id"]}?tab=plan">继续研究</a>
 href="/projects/new">新建研究</a> <a
 href="/projects/new?template=synthetic-demo">先体验合成样例</a>
 </section>"""
+    atlas = (
+        '<a class="btn primary" href="/research-map">研究首页与成果库</a>'
+        if os.getenv("QUANT_STUDIO_MAP")
+        else ""
+    )
     body = f"""<header class="page-head">
 <h1>研究工作台</h1>
 <p>继续研究，查看运行和结果。</p>
+{atlas}
 </header>
 {setup}<h2>继续研究</h2><div class="card-grid">{continued}</div>
 <section class="panel"><h2>最近运行</h2><div class="table-scroll"><table>
@@ -697,7 +704,7 @@ def render_template_page(
     catalog = list(template.metadata.get("factor_catalog") or [])
     factors = [item["name"] for item in catalog] or None
     snapshot = (
-        setting(template.metadata["input_source"]["environment"])
+        configured_input(template)
         if template.metadata.get("requires_snapshot")
         else None
     )
@@ -1463,7 +1470,19 @@ class _Handler(
             return
         path = unquote(urlparse(self.path).path)
         try:
-            if path == "/today":
+            if os.getenv("QUANT_STUDIO_MAP") and (
+                path == "/research-map"
+                or (
+                    path == "/"
+                    and "workbench" not in parse_qs(urlparse(self.path).query)
+                )
+            ):
+                from quant_studio.research_map import render
+
+                self._send_html(
+                    render(Path(os.environ["QUANT_STUDIO_MAP"]), self.runs_root)
+                )
+            elif path == "/today":
                 from quant_studio.etf_daily_web import today_body
 
                 self._send_html(
@@ -2239,7 +2258,7 @@ def _data_step(template: object) -> str:
         return "".join(parts)
     if template.metadata.get("requires_snapshot"):
         source = template.metadata["input_source"]
-        selected = escape(setting(source["environment"]) or "")
+        selected = escape(configured_input(template) or "")
         parts.append(
             f"<label><span>已有{escape(source['label'])}</span>"
             f'<input type="text" name="snapshot" value="{selected}"'

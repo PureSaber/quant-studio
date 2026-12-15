@@ -17,6 +17,40 @@ def setting(name: str) -> str | None:
     return chosen or os.environ.get(name)
 
 
+# The legacy bundles are shared. These strategies can also use distinct instruments.
+SEPARATE_INPUTS = {
+    "options-american-chain",
+    "options-lifecycle",
+    "inventory-market-making",
+    "merger-event-research",
+}
+
+
+def template_workspace(template):
+    """Keep frozen sample checkouts independent from active development trees."""
+    if template.metadata.get("id") in {
+        "crypto-basis-fixture",
+        "futures-spread-fixture",
+    }:
+        fixed = setting("QUANT_STUDIO_FIXTURE_ROOT")
+        if fixed:
+            return fixed
+    return setting("QUANT_WORKSPACE_ROOT")
+
+
+def input_key(template):
+    if template.id in SEPARATE_INPUTS:
+        return "QUANT_INPUT_" + template.id.upper().replace("-", "_")
+    return template.metadata.get("input_source", {}).get("environment")
+
+
+def configured_input(template):
+    key = input_key(template)
+    if not key:
+        return None
+    return setting(key) or setting(template.metadata["input_source"]["environment"])
+
+
 def subprocess_environment() -> dict[str, str]:
     profile = current_settings()
     selected = profile["environment"] if profile is not None else {}
