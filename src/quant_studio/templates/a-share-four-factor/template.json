@@ -5,7 +5,7 @@
   "kind": "external",
   "workspace_repo": "a-share-multifactor",
   "upstream_repo": "PureSaber/a-share-multifactor",
-  "upstream_ref": "9facfc69e1bf8a5a959f18dfc98341c6d3405613",
+  "upstream_ref": "ee8b3cf1c2146ac691ab441befa821c010096df7",
   "base_config": "base.yaml",
   "config_format": "yaml",
   "knobs": [
