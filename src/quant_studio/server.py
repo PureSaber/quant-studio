@@ -362,9 +362,15 @@ def render_data(runs_root: str | Path = "runs") -> str:
             f"<td>{escape(missing)}</td><td>{escape(blockers)}</td>"
             f"<td>{link}</td></tr>"
         )
+    market_link = (
+        '<a href="/research-map#markets">六市场数据覆盖与回测归因</a>'
+        if os.getenv("QUANT_STUDIO_MAP")
+        else ""
+    )
     body = f"""<header class="page-head">
 <p class="kicker">数据</p>
 <h1>数据证据与可用性</h1>
+{market_link}
 <p class="lede">工作区：{escape(root_text)}</p>
 </header>
 <section class="panel"><h2>原生预检证据</h2>

@@ -32,6 +32,13 @@ iframe{width:100%;height:70vh;border:1px solid #dae3e4}pre{white-space:pre-wrap;
 @media(max-width:680px){.cards,.step{grid-template-columns:minmax(0,1fr)}nav{gap:3px 15px}nav a{font-size:14px}header div{font-size:13px;gap:4px}.hero{padding:15px 0 0}}
 .activity{display:grid;grid-template-columns:1fr 1fr;gap:16px}.activity section{margin:0}.activity h2 a{font-size:14px}.entry{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #e3eceb}.entry small{white-space:nowrap}.tools{gap:12px 22px;margin:10px 0 18px}.tools a,.plan{font-weight:600}.tools a:first-child,.plan{background:#087869;color:white;padding:7px 12px;border-radius:7px}.plan{margin:0 0 12px;font-size:14px}#choices article{margin:0}.hero{padding-top:18px}nav{gap:4px clamp(12px,2vw,26px)}.hero .row{justify-content:space-between}.hero .row a:last-child{font-weight:600}
 @media(max-width:740px){.activity{grid-template-columns:1fr}.activity section{overflow:hidden}nav{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;text-align:center}nav a{padding:6px 0;font-size:13px}}
+.tabs{gap:8px;margin:12px 0 20px}
+.m-tab{padding:7px 13px;background:#fff;border:1px solid #d0e1de;border-radius:8px;color:#1c4550}
+.m-tab.picked{background:#113e47;color:#fff;border-color:#113e47}
+.market-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.market-kpis>div{padding:13px;background:#eff6f4;border-radius:8px}
+.market-kpis b{display:block;font-size:clamp(18px,2vw,25px);font-variant-numeric:tabular-nums}
+@media(max-width:760px){.market-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <header><div><b>QUANT STUDIO</b> / 研究控制台<a id="workbench" href="/?workbench=1">工作台 ↗</a></div></header>
 <main><nav><a href="#home">研究首页</a><a href="#library">成果与实验</a><a href="#flow">研究流程</a><a href="#case">策略对比</a><a href="#map">仓库地图</a><a href="#audit">仓库体检</a></nav>
@@ -186,10 +193,50 @@ function strategies(){
  $('strategy-search').oninput=listTemplates;$('strategy-filter').onchange=listTemplates;listTemplates()
 }
 
+function markets(key) {
+ const pack=D.markets;
+ if(!pack?.accounts?.length || !pack.sources?.length || !pack.paper) { view.innerHTML='<h1>暂无市场快照</h1><a href="#home">返回研究首页</a>';return }
+ const a=pack.accounts.find(x=>x.key===key)||pack.accounts[0], b=a.base, p=pack.paper;
+ const sourceKey=k=>k==='a-exercise'?'a':k==='us-sectors'?'us':k;
+ const src=pack.sources.find(x=>x.key===sourceKey(a.key));
+ const money=n=>Number(n).toLocaleString('zh-CN',{maximumFractionDigits:2});
+ const observations=a.chart, vals=observations.map(x=>x[1]), hi=Math.max(...vals,1), lo=Math.min(...vals,1);
+ const xs=i=>12+776*i/Math.max(1,vals.length-1), y=v=>14+160*(hi-v)/(hi-lo||1);
+ const points=vals.map((v,i)=>xs(i)+','+y(v)).join(' ');
+ const native=(id,label)=>live&&/^[a-f0-9]{32}$/.test(id)?'<a href="/runs/'+id+'">'+label+' ↗</a>':'';
+ const labels={a:'估值、动量和反向波动率等权排序，21 日调仓，选前 20 只。未成交的卖出指令等待有报价时处理。','a-exercise':'假设 000666 持有人行使现金选择权，并在 2023-11-01 释放资金。此情景不代表真实成交。',us:'年度质量与中期动量等权，选 30 只。每四周调仓，使用下一个交易日的复权开盘价。','us-sectors':'SIC 行业至少 10 只股票，按行业均值选 3 组，行业内等权。',hk:'按过去一年到账股息率、账面市值比及盈利收益率选 3 只。下次开盘按整手模拟，除息计应收，到账计现金。',etf:'周末按 20 日动量与低波动排名，60 日均线过滤，每只上限 40%。独立研究组合与原有运维账户分开。',vx:'近月多头与次月空头，距到期 7 日切换。比较标准成本及双倍手续费与滑点。',nse:'两个到期月、三档执行价的日线样本。模拟买入 1 月 23500 的看涨和看跌期权。'};
+ view.innerHTML=`
+ <div class="hero"><small>本机数据版本　${esc(pack.revision)}　·　历史模拟</small><h1>六市场研究中心</h1>
+ <div class="row"><a href="#coverage">查看数据与缺口 ↓</a> <a href="#library/phase4">研究报告</a> ${live?'<a href="/data">原生数据中心 ↗</a>':''}</div></div>
+ <div class="row tabs">${pack.accounts.map(x=>`<a class="m-tab ${x===a?'picked':''}" href="#markets/${encodeURIComponent(x.key)}">${esc(x.label)}</a>`).join('')}</div>
+ <section><div class="row"><h2>${esc(a.label)}</h2><small>${esc(b.start)} 至 ${esc(b.end)}　·　${esc(b.sessions)} 个交易日　·　${esc(a.currency)}</small></div>
+ <p>${esc(a.description||labels[a.key]||a.label)}</p>
+ <div class="market-kpis">${[['扣费累计收益',b.total_return],['最大回撤',b.max_drawdown],['双倍成本收益',a.double.total_return],[a.equal?'同期对照收益':'双倍成本影响',a.equal?a.equal.total_return:a.double.total_return-b.total_return]].map(([l,v])=>`<div><small>${l}</small><b>${pct(v)}</b></div>`).join('')}</div>
+ <p class="muted">单位净值　·　期初 1　·　${vals.length} 个显示点，统计量使用完整日线</p>
+ <svg viewBox="0 0 800 190" role="img" aria-label="扣费单位净值" style="width:100%;display:block"><path d="M12 ${y(1)}H788" stroke="#92a4a6" stroke-dasharray="5 4"/><polygon fill="#13978012" points="12,180 ${points} 788,180"/><polyline fill="none" stroke="#097769" stroke-width="2.6" points="${points}"/></svg>
+ <input id="market-date" type="range" min="0" max="${vals.length-1}" value="${vals.length-1}" style="width:100%;padding:0;accent-color:#087869" aria-label="查看净值日期"><div id="market-point"></div>
+ <p>${esc(src?.issue||"暂无对应数据说明")} ${b.pending?'期末仍有 '+Number(b.pending)+' 项待卖，按末次价格估值。':''}</p>
+ <div class="row">${native(a.run,a.key==='hk'?'港股原生价格基线':'原生回执')}${native(a.stress,'压力测试回执')}</div></section>
+ <div class="step"><section><h2>收益归因</h2><p>标的贡献　${money(a.gross)}<br>费用　${money(b.fees)}<br>净损益　${money(b.total_return*a.initial)}</p>
+ <small>贡献最高与最低的标的 · ${esc(a.currency)}</small>${a.contributors.map(([n,v])=>`<div class="row"><b>${esc(n)}</b><span>${money(v)}</span></div>`).join('')}
+ <p class="muted">模拟成交 ${Number(b.fills)} 笔。滑点如已计入成交价，则不再单列。</p></section>
+ <section><h2>独立 ETF 模拟跟踪</h2><p>最近观察 ${esc(p.date)}　·　累计 ${Number(p.count)} 日</p><b class="num">${money(p.nav)} CNY</b><p>持仓 ${Number(p.positions)} 只　·　模拟成交 ${Number(p.fills)} 笔</p>
+ <p>仅记录当日观察，不补做历史交易。原运维账户仍停用，等待规则证据复核。</p>${live?'<a href="/today">原账户状态 ↗</a>':''}</section></div>
+ <section id="sources"><h2>市场数据与缺口</h2><p>每行展示输入数据的覆盖日期、内容摘要和使用限制。点击市场切换回放。</p>
+ <div class="scroll"><table><thead><tr><th>市场</th><th>来源</th><th>日期范围</th><th>交易日</th><th>版本</th></tr></thead><tbody>
+ ${pack.sources.map(s=>`<tr><td><a href="#markets/${encodeURIComponent(s.key)}">${esc(s.label)}</a></td><td>${esc(s.kind)}</td><td>${esc(s.start)} 至 ${esc(s.end)}</td><td>${Number(s.count)}</td><td>${esc(s.version.slice(0,10))}</td></tr>`).join('')}</tbody></table></div>
+ ${pack.sources.map(s=>`<p><b>${esc(s.label)}　</b>${esc(s.scope)}<br><small>${esc(s.issue)}</small></p>`).join('')}</section>`;
+ const slide=$('market-date');
+ slide.oninput=()=>{const r=observations[+slide.value];$('market-point').textContent=r[0]+'　净值 '+r[1].toFixed(4)+'　回撤 '+pct(r[2]);};
+ slide.oninput();
+ view.querySelector('[href="#coverage"]').onclick=e=>{e.preventDefault();$('sources').scrollIntoView()};
+}
+
 function dashboard(){
  if(!projects.length)return overview();
  view.innerHTML=`<div class="hero"><small>研究摘要　/　历史模拟　·　<a href="#flow">研究流程</a>　·　<a href="#map">仓库地图</a></small>
  <h1>研究发现与下一步</h1>
+ ${D.markets?'<a class="m-tab picked" href="#markets">六市场研究中心　·　数据、回测和归因 →</a>':''}
  <div class="row"><a href="#library">${projects.length} 个项目　·　${reports.length} 份报告　·　${studies.length} 项登记研究　·　${runs.length} 次运行　·　${totalEvents} 条事件　→</a>${live?'<a href="#strategies">开始研究 · '+live.templates.length+' 个模板 →</a>':''}</div></div>
  <div class="cards">${findings().map(([key,label,title,body,target])=>`<a class="card" href="#${target||'library/'+key}"><small>${label}${target&&E?'　/　'+esc(E.start)+' 至 '+esc(E.end):''}</small><h2>${title}</h2><p>${body}</p><strong>${target?'比较七个策略':'查看研究记录'} →</strong></a>`).join('')}
  <a class="card action" href="#flow"><small>下一步研究</small><h2>是哪条规则挡住了建仓？</h2><p>固定股票、费用和换仓日，只改组合对大盘的敏感度上限，再比较建仓次数、净收益和回撤。</p><b>沿研究流程检查 →</b></a></div>
@@ -266,7 +313,8 @@ function pretty(s){try{return JSON.stringify(JSON.parse(s),null,2)}catch{return 
 function route(){
 const [page,id]=(location.hash.slice(1)||'home').split('/');
 document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+page));
-if(page==='strategies')strategies();else if(page==='map')map(id);else if(page==='audit')audit();else if(page==='library')library(id);else if(page==='flow')flow();else if(page==='case')overview();else dashboard();if(live){
+if(page==='markets')markets(id);else if(page==='strategies')strategies();else if(page==='map')map(id);else if(page==='audit')audit();else if(page==='library')library(id);else if(page==='flow')flow();else if(page==='case')overview();else dashboard();if(D.markets && page!=='markets' && page!=='home')view.insertAdjacentHTML('afterbegin','<a href="#markets">六市场研究中心 →</a>');
+ if(live){
  view.insertAdjacentHTML('beforeend','<div class="row tools"><a href="#home">研究首页</a><a href="#flow">研究流程</a><a href="#case">策略对比</a><a href="#map">仓库地图</a><a href="#audit">仓库体检</a></div>');
 }window.scrollTo(0,0)
 }
