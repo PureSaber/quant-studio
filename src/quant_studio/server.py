@@ -767,6 +767,8 @@ def render_template_page(
 
 
 def render_run(run_dir: str | Path, *, csrf_token: str = "") -> str:
+    from quant_studio.ashare_risk import risk_panel
+
     directory = Path(run_dir)
     result = load_run_result(directory)
     request = json.loads((directory / "request.json").read_text(encoding="utf-8"))
@@ -1090,6 +1092,7 @@ def render_run(run_dir: str | Path, *, csrf_token: str = "") -> str:
 {preflight_view}
 {counterfactual_panel(directory, family_view)}
 {timing_panel(directory, timing_view)}
+{risk_panel(directory, result) if template.id == "a-share-four-factor" else ""}
 {metrics}
 {curves}
 {drawdown}
@@ -1614,6 +1617,12 @@ class _Handler(
                     render_template_page(
                         template_id, preset, csrf_token=self.csrf_token
                     )
+                )
+            elif path.startswith("/risk-study/"):
+                from quant_studio.risk_study import study_page
+
+                self._send_html(
+                    study_page(self.runs_root, path.removeprefix("/risk-study/"))
                 )
             elif path.startswith("/runs/") and "/files/" in path:
                 remainder = path.removeprefix("/runs/")

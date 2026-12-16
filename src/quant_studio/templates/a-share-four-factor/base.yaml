@@ -56,7 +56,25 @@ synthesis:
 
 ic_decay_horizons: [1, 5, 10, 20]
 
+layered_risk:
+  mode: single
+  response: halt
+  study: none
+  budget: inherit
+  scenario_set: market
+  exit_policy: disabled
+  exit_limits: {participation: 0.05, max_days: 3, spread_bps: 5, impact_bps: 30}
+  adv_window: 20
+  recovery: {halt_drawdown: 0.12, resume_drawdown: 0.06, warning: 0.95, clear_sessions: 2, ramp_sessions: 3}
+  study_industry_cap: 0.40
+  study_factor_bounds: {size: [-0.50, 0.50]}
+  limits: {max_single_weight: 0.60}
+  account_limits: {max_single_weight: 0.60}
+  market_drop: 0.10
+  max_stress_loss: 0.15
+
 costs:
+  statutory_stamp_tax: true
   commission: 0.0003
   slippage: 0.001
 

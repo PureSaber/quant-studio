@@ -35,7 +35,7 @@ def group_for(key):
             "turnover",
             "budget",
         )
-    ) or key in {"top_n", "platform_fee"}:
+    ) or key in {"top_n", "platform_fee", "risk_mode", "stress_fraction"}:
         return GROUPS[1]
     if any(
         word in key

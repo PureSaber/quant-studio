@@ -100,6 +100,7 @@ def test_native_preflight_keeps_runtime_parameters_and_factors(
                     "read_only": True,
                     "investable": False,
                     "symbols": 2,
+                    "layered_risk_mode": "single",
                     "rows": 2,
                 }
             ),
