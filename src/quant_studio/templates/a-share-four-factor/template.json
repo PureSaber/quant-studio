@@ -5,10 +5,14 @@
   "kind": "external",
   "workspace_repo": "a-share-multifactor",
   "upstream_repo": "PureSaber/a-share-multifactor",
-  "upstream_ref": "6b799c3e4c2871153e399a62ba0b5e1e6c68fc99",
+  "upstream_ref": "1fcdcd6ed7b8825b9819b862dfb6ca53044dab18",
   "base_config": "base.yaml",
   "config_format": "yaml",
   "knobs": [
+    {"name":"risk_mode","label":"四层风控","type":"enum","choices":["single","joint","off"],"choice_labels":{"single":"单策略","joint":"多策略 · ETF 穿透","off":"关闭四层检查"},"default":"single","path":"layered_risk.mode"},
+    {"name":"strategy_weight","label":"策略单股上限","type":"number","minimum":0.001,"maximum":1,"default":0.60,"path":"layered_risk.limits.max_single_weight"},
+    {"name":"account_weight","label":"账户穿透后单股上限","type":"number","minimum":0.001,"maximum":1,"default":0.60,"path":"layered_risk.account_limits.max_single_weight"},
+    {"name":"stress_fraction","label":"账户压力损失预算","type":"number","minimum":0.001,"maximum":1,"default":0.15,"path":"layered_risk.max_stress_loss"},
     {"name": "rebalance_freq", "type": "enum", "choices": ["daily", "weekly", "monthly"], "default": "monthly", "path": "rebalance_freq"},
     {"name": "initial_capital", "type": "number", "minimum": 10000, "maximum": 1000000000, "default": 100000, "path": "costs.initial_capital"},
     {"name": "symbols_limit", "type": "int", "minimum": 1, "maximum": 300, "default": 50, "target": "cli"},
@@ -27,7 +31,7 @@
   ],
   "requires_snapshot": true,
   "input_source": {"label": "A股缓存根目录", "environment": "QUANT_ASHARE_DATA_ROOT", "default": "data", "required_files": []},
-  "data_help": "选择已有缓存根目录，配置中的data路径相对于该目录解析。预检逐项检查价格、历史成员、PIT基本面、所选因子和H00300全收益基准；目录存在不代表数据完整。缺失输入时请先准备数据，不执行回测。",
+  "data_help": "选择已有缓存根目录，配置中的data路径相对于该目录解析。预检逐项检查价格、历史成员、PIT基本面、所选因子和H00300全收益基准。联合风控还需根目录中的 layered_risk.json，包含各日可得的组合净值、持仓和基金披露。缺失输入时请先准备数据，不执行回测。",
   "argv": ["python", "-m", "a_share_multifactor.backtest", "--config", "{config}", "--symbols-limit", "{symbols_limit}", "--data-dir", "{snapshot}"],
   "preflight_argv": ["python", "-m", "a_share_multifactor.preflight", "--config", "{config}", "--symbols-limit", "{symbols_limit}", "--data-dir", "{snapshot}"],
   "preflight_summary": "检查已有行情、历史股票池、基本面可得时点、因子与全收益基准；不下载数据或执行回测。",
@@ -35,6 +39,7 @@
   "result_files": {"nav.csv": "latest/cumulative_returns.csv", "report.html": "latest/report.html"},
   "nav_column": "Q5",
   "presets": [
+    {"id":"joint-risk","label":"周频 · ETF 联合风控","values":{"risk_mode":"joint","symbols_limit":10,"rebalance_freq":"weekly"}},
     {"id": "debug", "label": "调试", "values": {"symbols_limit": 10, "rebalance_freq": "weekly", "initial_capital": 10000}},
     {"id": "weekly-small", "label": "周频小资金", "values": {"symbols_limit": 30, "rebalance_freq": "weekly", "initial_capital": 50000}}
   ],

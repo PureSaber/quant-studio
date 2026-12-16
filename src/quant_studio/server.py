@@ -767,6 +767,8 @@ def render_template_page(
 
 
 def render_run(run_dir: str | Path, *, csrf_token: str = "") -> str:
+    from quant_studio.ashare_risk import risk_panel
+
     directory = Path(run_dir)
     result = load_run_result(directory)
     request = json.loads((directory / "request.json").read_text(encoding="utf-8"))
@@ -1090,6 +1092,7 @@ def render_run(run_dir: str | Path, *, csrf_token: str = "") -> str:
 {preflight_view}
 {counterfactual_panel(directory, family_view)}
 {timing_panel(directory, timing_view)}
+{risk_panel(directory, result) if template.id == "a-share-four-factor" else ""}
 {metrics}
 {curves}
 {drawdown}

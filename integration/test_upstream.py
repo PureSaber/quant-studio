@@ -187,6 +187,54 @@ def _verify_report_http(result):
         thread.join(timeout=5)
 
 
+@pytest.mark.parametrize("case", ["joint", "blocked", "drift"])
+def test_ashare_layered_simulation(tmp_path, monkeypatch, case):
+    import runpy
+
+    import pandas as pd
+    from quant_lab import load_and_validate_standard_run
+
+    repo = Path(os.environ["QUANT_UPSTREAM_REPO"]).resolve()
+    monkeypatch.setenv("QUANT_WORKSPACE_ROOT", str(repo.parent))
+    source = tmp_path / "cache"
+    runpy.run_path(str(repo / "scripts/layered_demo.py"))["build"](source)
+    template = load_template("a-share-four-factor")
+    knobs = dict(next(p["values"] for p in template.presets if p["id"] == "joint-risk"))
+    if case == "blocked":
+        knobs["account_weight"] = 0.1
+    if case == "drift":
+        knobs["strategy_weight"] = 0.5
+    args = {"snapshot": source, "runs_root": tmp_path / "runs"}
+    check = preflight(template, knobs, **args)
+    assert check.status == "checked", diagnostics(check)
+    result = run(template, knobs, execute=True, **args)
+    assert result.status == "succeeded", diagnostics(result)
+    assert not (source / "snapshots").exists()
+    output = result.run_dir / "strategy-output"
+    summary = output / "latest/layered-risk.json"
+    risk = json.loads(summary.read_text(encoding="utf-8"))
+    (ledger,) = output.glob("*/standard/v2")
+    load_and_validate_standard_run(ledger.parent.parent)
+    fills = pd.read_parquet(ledger / "fills.parquet")
+    assert risk["fills"] == len(fills)
+    assert risk["orders"] == len(pd.read_parquet(ledger / "orders.parquet"))
+    assert risk["allocation"] == "inverse_volatility"
+    page = render_run(result.run_dir)
+    assert "四层风控" in page and "DEMO-ETF" in page and "合成数据模拟" in page
+    if case == "blocked":
+        assert risk["blocked"] == risk["targets"] > 0
+        assert risk["orders"] == risk["fills"] == 0 and "L4" in page
+    elif case == "drift":
+        assert risk["realized_breaches"] > 0 and risk["halted_since"]
+        assert risk["targets"] == 1 and "暂停交易" in page
+    else:
+        assert risk["fills"] > 0 and risk["blocked"] == 0
+        assert {"buy", "sell"} == set(fills.side)
+        assert risk["realized_breaches"] == 0
+    summary.write_text("{}", encoding="utf-8")
+    assert "DEMO-ETF" not in render_run(result.run_dir)
+
+
 def test_ashare_real_output_contract(tmp_path):
     import pandas as pd
     from a_share_multifactor.backtest import write_outputs
@@ -237,7 +285,9 @@ def test_ashare_native_preflight(tmp_path, monkeypatch, bad_source):
     from dataclasses import asdict
 
     original = load_template("a-share-four-factor")
-    template = Template(original.metadata, asdict(config), original.directory)
+    base = asdict(config)
+    base["layered_risk"] = original.base_config["layered_risk"]
+    template = Template(original.metadata, base, original.directory)
     before = fixture.snapshot(tmp_path)
     checked = preflight(template, snapshot=tmp_path, runs_root=tmp_path / "checks")
     assert checked.status == "checked", diagnostics(checked)

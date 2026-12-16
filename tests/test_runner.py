@@ -218,7 +218,9 @@ def test_current_run_outputs_are_isolated_and_collected(tmp_path, monkeypatch):
         "(p/'holdings.csv').write_text('symbol,weight\\nABC,0.5\\n')",
         "{config}",
     ]
-    result = run(template, execute=True, runs_root=tmp_path / "runs")
+    result = run(
+        template, {"risk_mode": "off"}, execute=True, runs_root=tmp_path / "runs"
+    )
     assert result.status == "succeeded"
     assert "1.0049" in (result.run_dir / "nav.csv").read_text()
     assert result.report == "strategy-output/new/report.html"
