@@ -1618,6 +1618,12 @@ class _Handler(
                         template_id, preset, csrf_token=self.csrf_token
                     )
                 )
+            elif path.startswith("/risk-study/"):
+                from quant_studio.risk_study import study_page
+
+                self._send_html(
+                    study_page(self.runs_root, path.removeprefix("/risk-study/"))
+                )
             elif path.startswith("/runs/") and "/files/" in path:
                 remainder = path.removeprefix("/runs/")
                 run_id, relative = remainder.split("/files/", 1)

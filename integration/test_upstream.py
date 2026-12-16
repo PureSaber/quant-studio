@@ -187,7 +187,7 @@ def _verify_report_http(result):
         thread.join(timeout=5)
 
 
-@pytest.mark.parametrize("case", ["joint", "blocked", "drift"])
+@pytest.mark.parametrize("case", ["joint", "blocked", "drift", "paired"])
 def test_ashare_layered_simulation(tmp_path, monkeypatch, case):
     import runpy
 
@@ -197,9 +197,12 @@ def test_ashare_layered_simulation(tmp_path, monkeypatch, case):
     repo = Path(os.environ["QUANT_UPSTREAM_REPO"]).resolve()
     monkeypatch.setenv("QUANT_WORKSPACE_ROOT", str(repo.parent))
     source = tmp_path / "cache"
-    runpy.run_path(str(repo / "scripts/layered_demo.py"))["build"](source)
+    runpy.run_path(str(repo / "scripts/layered_demo.py"))["build"](
+        source, simulate_etf=case == "paired"
+    )
     template = load_template("a-share-four-factor")
-    knobs = dict(next(p["values"] for p in template.presets if p["id"] == "joint-risk"))
+    preset = "risk-study" if case == "paired" else "joint-risk"
+    knobs = dict(next(p["values"] for p in template.presets if p["id"] == preset))
     if case == "blocked":
         knobs["account_weight"] = 0.1
     if case == "drift":
@@ -218,8 +221,22 @@ def test_ashare_layered_simulation(tmp_path, monkeypatch, case):
     fills = pd.read_parquet(ledger / "fills.parquet")
     assert risk["fills"] == len(fills)
     assert risk["orders"] == len(pd.read_parquet(ledger / "orders.parquet"))
-    assert risk["allocation"] == "inverse_volatility"
     page = render_run(result.run_dir)
+    if case == "paired":
+        from quant_studio.risk_study import STUDY, study_page
+
+        assert risk["allocation"] == "covariance" and len(risk["scenarios"]) == 6
+        assert risk["ledger_sources"]["fund"]["account"] == "fund-account"
+        assert "510300" in page and "打开风控研究" in page
+        study = json.loads((result.run_dir / STUDY).read_text(encoding="utf-8"))
+        cases = study["cases"]
+        assert cases["selected"]["full"]["ending_nav"] == pytest.approx(risk["nav"])
+        assert cases["liquidity"]["full"] == cases["baseline"]["full"]
+        assert cases["selected"]["holdout"]["sessions"] == 24
+        assert "留出期" in study_page(result.run_dir.parent, result.run_dir.name)
+        assert risk["adjustments"] > 0 and risk["infeasible"] == 0
+        return
+    assert risk["allocation"] == "inverse_volatility"
     assert "四层风控" in page and "DEMO-ETF" in page and "合成数据模拟" in page
     if case == "blocked":
         assert risk["blocked"] == risk["targets"] > 0

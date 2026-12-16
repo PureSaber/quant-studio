@@ -5,10 +5,15 @@
   "kind": "external",
   "workspace_repo": "a-share-multifactor",
   "upstream_repo": "PureSaber/a-share-multifactor",
-  "upstream_ref": "1fcdcd6ed7b8825b9819b862dfb6ca53044dab18",
+  "upstream_ref": "9facfc69e1bf8a5a959f18dfc98341c6d3405613",
   "base_config": "base.yaml",
   "config_format": "yaml",
   "knobs": [
+    {"name":"risk_response","label":"超限处置","type":"enum","choices":["halt","adaptive"],"choice_labels":{"halt":"暂停至结束","adaptive":"约束优化与逐步恢复"},"default":"halt","path":"layered_risk.response"},
+    {"name":"budget_method","label":"风险预算","type":"enum","choices":["inherit","fixed","inverse_volatility","covariance"],"choice_labels":{"inherit":"沿用账户配置","fixed":"固定","inverse_volatility":"逆波动率","covariance":"协方差与边际风险"},"default":"inherit","path":"layered_risk.budget"},
+    {"name":"scenario_set","label":"压力情景","type":"enum","choices":["market","extended"],"choice_labels":{"market":"市场下跌","extended":"组合多情景"},"default":"market","path":"layered_risk.scenario_set"},
+    {"name":"exit_policy","label":"退出容量","type":"enum","choices":["disabled","enabled"],"choice_labels":{"disabled":"关闭","enabled":"按成交额约束"},"default":"disabled","path":"layered_risk.exit_policy"},
+    {"name":"risk_study","label":"风控研究","type":"enum","choices":["none","paired"],"choice_labels":{"none":"单次回放","paired":"同信号配对研究"},"default":"none","path":"layered_risk.study"},
     {"name":"risk_mode","label":"四层风控","type":"enum","choices":["single","joint","off"],"choice_labels":{"single":"单策略","joint":"多策略 · ETF 穿透","off":"关闭四层检查"},"default":"single","path":"layered_risk.mode"},
     {"name":"strategy_weight","label":"策略单股上限","type":"number","minimum":0.001,"maximum":1,"default":0.60,"path":"layered_risk.limits.max_single_weight"},
     {"name":"account_weight","label":"账户穿透后单股上限","type":"number","minimum":0.001,"maximum":1,"default":0.60,"path":"layered_risk.account_limits.max_single_weight"},
@@ -39,6 +44,7 @@
   "result_files": {"nav.csv": "latest/cumulative_returns.csv", "report.html": "latest/report.html"},
   "nav_column": "Q5",
   "presets": [
+    {"id":"risk-study","label":"风控研究 · 配对回放","values":{"risk_mode":"joint","symbols_limit":10,"rebalance_freq":"weekly","risk_response":"adaptive","risk_study":"paired","scenario_set":"extended","exit_policy":"enabled","budget_method":"covariance","strategy_weight":0.45,"stress_fraction":0.08}},
     {"id":"joint-risk","label":"周频 · ETF 联合风控","values":{"risk_mode":"joint","symbols_limit":10,"rebalance_freq":"weekly"}},
     {"id": "debug", "label": "调试", "values": {"symbols_limit": 10, "rebalance_freq": "weekly", "initial_capital": 10000}},
     {"id": "weekly-small", "label": "周频小资金", "values": {"symbols_limit": 30, "rebalance_freq": "weekly", "initial_capital": 50000}}

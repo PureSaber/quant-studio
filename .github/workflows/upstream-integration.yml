@@ -17,7 +17,7 @@ jobs:
         upstream:
           - {repo: quant-paper-sim, ref: e414264a01f8c90f218e0c544d422e88db8051c6, test: paper}
           - {repo: quant-hk-equity, ref: 18cfe93a757e93e0c89875ceff9612350f989359, test: hk}
-          - {repo: a-share-multifactor, ref: 1fcdcd6ed7b8825b9819b862dfb6ca53044dab18, test: ashare}
+          - {repo: a-share-multifactor, ref: 9facfc69e1bf8a5a959f18dfc98341c6d3405613, test: ashare}
           - {repo: quant-pipeline, ref: 2b367b40f4bd0591fb136b457e33b23c08e28e0d, test: account}
           - {repo: quant-fund, ref: 52042caff6fc60aa6a4b5273946ab2093ba1de5d, test: fund}
           - {repo: quant-futures-spread, ref: 314b889455166c39611285ddd72aa73ee451ec34, test: futures}
