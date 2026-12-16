@@ -11,3 +11,13 @@ def test_snapshot_round_trip(tmp_path):
     assert value["title"] not in page
     data = page.split('id="data">', 1)[1].split("</script>", 1)[0]
     assert json.loads(data) == value
+
+
+def test_market_entry_follows_local_map_setting(tmp_path, monkeypatch):
+    from quant_studio import server
+
+    monkeypatch.setattr(server, "workspace_root", lambda: tmp_path)
+    monkeypatch.delenv("QUANT_STUDIO_MAP", raising=False)
+    assert "/research-map#markets" not in server.render_data(tmp_path)
+    monkeypatch.setenv("QUANT_STUDIO_MAP", str(tmp_path / "map.json"))
+    assert "/research-map#markets" in server.render_data(tmp_path)
