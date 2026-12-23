@@ -68,13 +68,13 @@ def setup_body(store, csrf_token, *, profile=None, error="", reviewed=None):
     if reviewed is not None:
         token, checks = reviewed
         document = escape(json.dumps(profile, ensure_ascii=False, indent=2))
-        ready = [(title, message) for title, message in checks if message == "可运行"]
-        pending = [(title, message) for title, message in checks if message != "可运行"]
+        ready = [check for check in checks if check.ready]
+        pending = [check for check in checks if not check.ready]
 
         def rows(items):
             return "".join(
-                f"<li><b>{escape(title)}</b>：{escape(message)}</li>"
-                for title, message in items
+                f"<li><b>{escape(item.title)}</b> · {escape(item.message)}</li>"
+                for item in items
             )
 
         return (
@@ -82,7 +82,8 @@ def setup_body(store, csrf_token, *, profile=None, error="", reviewed=None):
             + destination
             + (
                 '<section class="panel"><h2>校验结果与保存预览</h2>'
-                "<p>以下是此次明确选择。未配置的应用可稍后补充。环境检查不会运行策略或改写输入。</p>"
+                "<p>本次只检查工具和输入路径，尚未验证数据内容或运行策略。保存后请在策略页执行数据预检。</p>"
+                f"<h3>环境已就绪（{len(ready)}）</h3><p>未配置的应用可以稍后补充。</p>"
                 f"<ul>{rows(ready)}</ul><details><summary>"
                 f"其他入口与待处理项（{len(pending)}）</summary>"
                 f"<ul>{rows(pending)}</ul></details>"
