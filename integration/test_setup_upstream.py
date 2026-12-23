@@ -8,7 +8,7 @@ from pathlib import Path
 
 from quant_studio.runner import preflight, run
 from quant_studio.settings import use_settings
-from quant_studio.setup import SettingsStore, empty_profile
+from quant_studio.setup import SettingsStore, SetupCheck, empty_profile
 from quant_studio.templates import Template, load_template
 
 
@@ -36,7 +36,7 @@ def test_hk_saved_setup_native_preflight_and_same_parameter_run(tmp_path, monkey
     profile["python_by_repo"] = {"quant-hk-equity": sys.executable}
     store = SettingsStore(tmp_path / "settings.json")
     token, checks = store.review(profile)
-    assert ("港股日频研究", "可运行") in checks
+    assert SetupCheck("港股日频研究", "可运行", True) in checks
     assert not store.path.exists()
     store.save(token)
     restored = SettingsStore(store.path)
