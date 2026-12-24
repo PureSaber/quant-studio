@@ -46,7 +46,9 @@ def catalog_body(root, query):
         link = urlencode({"dataset": item["id"]})
         create = urlencode({"template": item["template_id"], "dataset": item["id"]})
         destination = (
-            "/projects" if item.get("kind") == "intake" else f"/research/new?{create}"
+            "/projects"
+            if item.get("kind") in {"intake", "research-curves", "research-etf"}
+            else f"/research/new?{create}"
         )
         body += f"""<section class="panel"><h2><a href="/catalog?{link}">
 {escape(item["name"])}</a></h2><p>{escape(item["provider"])} ·

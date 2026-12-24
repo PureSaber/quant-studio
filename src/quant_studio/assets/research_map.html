@@ -39,6 +39,7 @@ iframe{width:100%;height:70vh;border:1px solid #dae3e4}pre{white-space:pre-wrap;
 .market-kpis>div{padding:13px;background:#eff6f4;border-radius:8px}
 .market-kpis b{display:block;font-size:clamp(18px,2vw,25px);font-variant-numeric:tabular-nums}
 @media(max-width:760px){.market-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){table.entries,table.entries tbody,table.entries tr,table.entries td{display:block;text-align:left;white-space:normal}.entries thead{display:none}.entries td{padding:3px 0;border:none}.entries tr{padding:10px 0;border-bottom:1px solid #e1ebe9}}
 </style>
 <header><div><b>QUANT STUDIO</b> / 研究控制台<a id="workbench" href="/?workbench=1">工作台 ↗</a></div></header>
 <main><nav><a href="#home">研究首页</a><a href="#library">成果与实验</a><a href="#flow">研究流程</a><a href="#case">策略对比</a><a href="#map">仓库地图</a><a href="#audit">仓库体检</a></nav>
@@ -163,8 +164,61 @@ const live=location.protocol==='file:'?null:D.live;
 if(live){
  const nav=document.querySelector('nav');
  $('workbench').textContent='原工作台 ↗';
- nav.innerHTML=live.links.map(([k,label,path])=>`<a data-key="${k}" href="${path==="/"?"#home":path.replace("/research-map#","#")}">${esc(label)}</a>`).join('');
+ nav.innerHTML='<a href="#desk">继续研究</a>'+live.links.map(([k,label,path])=>`<a data-key="${k}" href="${k==="accounts"&&D.markets?.paper?"#tracking":path==="/"?"#home":path.replace("/research-map#","#")}">${esc(label)}</a>`).join('');
  $('stamp').textContent='历史研究快照 '+D.time+' · 项目与方案随页面刷新 · 仅研究和模拟';
+}
+function paramTitle(k,v){
+ const label={signal:'',holdings:'持仓 ',exposure:'上限 ',allocation:'配置 ',scenario:'情景 ',rerun:'重跑 '}[k]??k+'=';
+ return label+v+(k==='exposure'?'%':'');
+}
+function researchLink(p) {
+ const path='/projects/'+encodeURIComponent(p.id);
+ const grid=p.template?'?template='+encodeURIComponent(p.template):'';
+ return `<div class="row"><a href="${path}">打开项目与笔记 ↗</a>
+ ${p.template||p.entries?.length?'<a href="'+path+'/iterations'+grid+'">调参和批量实验 ↗</a>':''}
+ ${p.market?'<a href="#markets/'+encodeURIComponent(p.market)+'">市场回放与归因 →</a>':''}
+ ${(p.datasets||[]).map((id,i)=>'<a href="/catalog?dataset='+encodeURIComponent(id)+'">输入数据 '+(i+1)+' ↗</a>').join('')}
+ ${p.market==='us'?'<a href="/durable-research">后台因子研究 ↗</a>':''}
+ ${(p.recipes||[]).map(ref=>{const plan=live.recipes.find(r=>r.id===ref.id);return plan?'<a href="/research/'+encodeURIComponent(plan.id)+'?revision='+encodeURIComponent(ref.revision)+'&amp;project='+encodeURIComponent(p.id)+'">方案 · '+esc(plan.name)+' ↗</a>':''}).join('')}</div>`;
+}
+function projectResults(p,rows=p.entries||[]) {
+ const url='/projects/'+encodeURIComponent(p.id);
+ const batches=[...new Set(rows.map(r=>r.batch).filter(Boolean))];
+ const links=batches.map(batch=>{
+  const items=rows.filter(r=>r.batch===batch&&r.status==='succeeded');
+  if(items.length<2||items.length>4)return '';
+  const query=new URLSearchParams();
+  items.forEach(r=>query.append('run',p.id+':'+r.id));
+  return '<a class="m-tab" href="/projects/notebook-compare?'+esc(query.toString())+'">比较同批 '+items.length+' 次实验 ↗</a>';
+ }).join(' ');
+ return `<section class="record"><small>研究项目 · ${p.datasets?.length||0} 份数据 · ${p.template?"可批量调参":(p.recipes?.length||0)+" 个方案版本"}</small>
+ <h2>${esc(p.name)}</h2><p>${esc(p.question)}</p>${researchLink(p)}
+ ${p.notes?'<details><summary>研究笔记</summary><pre>'+esc(p.notes)+'</pre></details>':''}
+ ${p.warning?'<p>'+esc(p.warning)+'</p>':''}
+ ${rows.length?`<div class="scroll"><table class="entries"><thead><tr><th>参数与结果</th><th>状态</th><th>研究指标</th></tr></thead><tbody>
+ ${rows.map(r=>`<tr><td><a href="${url}/notebook/${encodeURIComponent(r.id)}">${esc(Object.entries(r.params||{}).map(([k,v])=>paramTitle(k,v)).join(' · ')||r.id.slice(0,8))} ↗</a></td><td>${esc(statusName(r.status))}</td><td>${Object.entries(r.metrics).slice(0,3).map(([k,v])=>esc(k)+' '+(v.value==null?'—':Number(v.value.toPrecision(4))+esc(v.unit))).join('　')}</td></tr>`).join('')}</tbody></table></div>${links}`:''}</section>`;
+}
+function desk(){
+ if(!live)return dashboard();
+ const etf=live.projects.find(p=>p.market==='etf');
+ const paper=D.markets?.paper;
+ view.innerHTML=`<h1>继续研究</h1><p>从项目进入调参、回测和归因。点击实验行查看报告，刷新页面读取最新运行。</p>
+ <div class="row tools"><a href="/projects/new">＋ 新建项目</a><a href="/durable-research">因子任务</a><a href="#strategies">策略模板</a><a href="/experiments">运行记录</a><a href="#library">搜索历史结论</a><a href="#tracking">模拟跟踪</a><a href="/accounts">原模拟账户</a><a href="/delivery">运行环境</a></div>
+ ${etf?projectResults(etf):''}
+ ${paper?`<section id="paper"><h2>四 ETF · 独立模拟跟踪</h2><p>截至 ${esc(paper.date)}，${esc(paper.count)} 次记录，净值 ${esc(paper.nav)} 元，${esc(paper.positions)} 个持仓，${esc(paper.fills)} 笔成交。</p><small>组合策略台账快照。每个策略独立计账，调参实验不改变跟踪规则。原日常账户单独保留。</small>
+ ${(paper.variants||[]).map(v=>`<p>${esc(v.name)} · ${v.count?esc(v.date)+'，净值 '+esc(v.nav)+' 元，'+esc(v.fills)+' 笔成交':'等待首次收盘记录'}</p>`).join('')}</section>`:''}
+ ${live.projects.filter(p=>p!==etf).map(p=>projectResults(p)).join('')}`;
+}
+function lookup(q,status){
+ if(!live)return '';
+ const matches=x=>JSON.stringify(x).toLowerCase().includes(q);
+ const entries=live.projects.map(p=>{
+  const all=matches([p.name,p.notes,p.question,p.id,p.market]);
+  const rows=(p.entries||[]).filter(r=>(!status||r.status===status)&&(all||matches(r)));
+  return rows.length||(!status&&all)?projectResults(p,rows):'';
+ }).join('');
+ const runs=live.runs.filter(r=>(!status||r.state===status)&&matches(r));
+ return entries+(runs.length?'<section><h2>方案运行与备注</h2>'+runs.map(r=>'<a class="entry" href="/experiments/'+encodeURIComponent(r.run_id)+'">'+esc(r.title)+' · '+esc(r.status)+' '+esc(r.note||'')+'</a>').join('')+'</section>':'');
 }
 function activity(){
  if(!live)return '';
@@ -208,6 +262,7 @@ function markets(key) {
  view.innerHTML=`
  <div class="hero"><small>本机数据版本　${esc(pack.revision)}　·　历史模拟</small><h1>六市场研究中心</h1>
  <div class="row"><a href="#coverage">查看数据与缺口 ↓</a> <a href="#library/phase4">研究报告</a> ${live?'<a href="/data">原生数据中心 ↗</a>':''}</div></div>
+ ${live?.projects.filter(p=>p.market===sourceKey(a.key)).map(p=>researchLink(p)).join('')||''}
  <div class="row tabs">${pack.accounts.map(x=>`<a class="m-tab ${x===a?'picked':''}" href="#markets/${encodeURIComponent(x.key)}">${esc(x.label)}</a>`).join('')}</div>
  <section><div class="row"><h2>${esc(a.label)}</h2><small>${esc(b.start)} 至 ${esc(b.end)}　·　${esc(b.sessions)} 个交易日　·　${esc(a.currency)}</small></div>
  <p>${esc(a.description||labels[a.key]||a.label)}</p>
@@ -236,6 +291,7 @@ function dashboard(){
  if(!projects.length)return overview();
  view.innerHTML=`<div class="hero"><small>研究摘要　/　历史模拟　·　<a href="#flow">研究流程</a>　·　<a href="#map">仓库地图</a></small>
  <h1>研究发现与下一步</h1>
+ ${live?'<a class="m-tab picked" href="#desk">继续研究 · 项目、批量实验与模拟跟踪 →</a>':''}
  ${D.markets?'<a class="m-tab picked" href="#markets">六市场研究中心　·　数据、回测和归因 →</a>':''}
  <div class="row"><a href="#library">${projects.length} 个项目　·　${reports.length} 份报告　·　${studies.length} 项登记研究　·　${runs.length} 次运行　·　${totalEvents} 条事件　→</a>${live?'<a href="#strategies">开始研究 · '+live.templates.length+' 个模板 →</a>':''}</div></div>
  <div class="cards">${findings().map(([key,label,title,body,target])=>`<a class="card" href="#${target||'library/'+key}"><small>${label}${target&&E?'　/　'+esc(E.start)+' 至 '+esc(E.end):''}</small><h2>${title}</h2><p>${body}</p><strong>${target?'比较七个策略':'查看研究记录'} →</strong></a>`).join('')}
@@ -256,9 +312,9 @@ function flow(){
 }
 function library(key,query='',state=''){
  const p=project(key);
- view.innerHTML=`<h1>成果与实验</h1>${live?'<div class="row tools"><a href="/experiments">工作台运行记录</a><a href="/projects/findings">项目结论</a><a href="/results">结果比较</a></div><h2>历史报告与实验库</h2>':''}<div class="row"><select id="project" aria-label="项目"><option value="">全部项目</option>${projects.map(x=>`<option value="${x.key}" ${p===x?'selected':''}>${esc(x.title)}</option>`).join('')}</select>
+ view.innerHTML=`<h1>成果与实验</h1>${live?'<div class="row tools"><a href="/experiments">工作台运行记录</a><a href="/projects/findings">项目结论</a><a href="/results">结果比较</a></div><h2>搜索项目、笔记、参数与报告</h2>':''}<div class="row"><select id="project" aria-label="项目"><option value="">全部来源</option>${projects.map(x=>`<option value="${x.key}" ${p===x?'selected':''}>${esc(x.title)}</option>`).join('')}</select>
  <input id="search" type="search" placeholder="搜索项目、报告正文、编号或参数" aria-label="搜索成果">
- <select id="status" aria-label="运行状态"><option value="">全部运行状态</option>${[...new Set(runs.map(r=>r[0].status))].map(s=>`<option value="${esc(s)}">${esc(statusName(s))}</option>`).join('')}</select></div>
+ <select id="status" aria-label="运行状态"><option value="">全部运行状态</option>${[...new Set([...runs.map(r=>r[0].status),...(live?.runs||[]).map(r=>r.state),...(live?.projects||[]).flatMap(p=>(p.entries||[]).map(r=>r.status))])].map(s=>`<option value="${esc(s)}">${esc(statusName(s))}</option>`).join('')}</select></div>
  <p class="muted" id="count"></p><div id="results"></div>${activity()}`;
  $('project').onchange=()=>{
   const next='library/'+$('project').value;
@@ -271,7 +327,8 @@ function library(key,query='',state=''){
   const q=$('search').value.trim().toLowerCase(),status=$('status').value;
   const match=(...v)=>v.join(' ').toLowerCase().includes(q);
   let n=0,a=0,e=0;
-  $('results').innerHTML=(p?[p]:projects).map(x=>{
+  const current=p?'':lookup(q,status);
+  const historyRows=(p?[p]:projects).map(x=>{
    const files=x.reports.filter(f=>!status&&match(x.title,f.path,f.content,f.version));
    n+=files.length;
    const groups=x.studies.map(s=>{
@@ -286,8 +343,9 @@ function library(key,query='',state=''){
    return `<section><h2>${esc(x.title)}</h2>${x.issues.map(esc).join(' · ')}
    ${files.map(f=>`<details class="report"><summary>查看原文　${esc(f.version||f.path.split('/').at(-2))} ${E&&E.version===f.version?' · 当前版本':''}</summary>
    <p class="muted">${esc(f.path)}　·　${f.study?'<button data-link="'+esc(f.study)+'">查看对应研究 '+esc(f.study)+'</button>':x.db?'无同号登记':'历史文档'}</p><div data-index="${reports.indexOf(f)}"></div></details>`).join('')}${groups}</section>`;
-  }).join('')||'<section>没有匹配的结果，请换个关键词或清除筛选。</section>';
-  $('count').textContent=`${n} 份报告 · ${a} 次运行 · ${e} 条事件。状态按最后一条事件判断，筛选状态时只显示运行。`;
+  }).join('');
+  $('results').innerHTML=(current+historyRows)||'<section>没有匹配的结果，请换个关键词或清除筛选。</section>';
+  $('count').textContent=`历史库 · ${n} 份报告 · ${a} 次运行 · ${e} 条事件。状态按最后一条事件判断，筛选状态时只显示运行。`;
   document.querySelectorAll('[data-link]').forEach(btn=>btn.onclick=()=>{
    $('search').value=btn.dataset.link;
    const title=btn.closest('section').querySelector('h2').textContent;
@@ -299,7 +357,7 @@ function library(key,query='',state=''){
   document.querySelectorAll('.report').forEach(d=>d.ontoggle=()=>{
    const box=d.querySelector('[data-index]'), f=reports[box.dataset.index];
    if(!d.open||box.childElementCount)return;
-   if(f.path.endsWith('.md')){const pre=document.createElement('pre');pre.textContent=f.content;box.append(pre);return}
+   if(!f.path.endsWith('.html')){const pre=document.createElement('pre');pre.textContent=f.content;box.append(pre);return}
    const frame=document.createElement('iframe');
    frame.title=f.path;frame.setAttribute('sandbox','');
    frame.srcdoc=`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'">`+f.content;
@@ -308,15 +366,15 @@ function library(key,query='',state=''){
  }
  filter();
 }
-function statusName(s){return ({completed:'已完成',running:'开始运行',failed:'失败'})[s]||s}
+function statusName(s){return ({succeeded:'工作台已完成',checked:'预检通过',ready:'等待提交',queued:'排队中',completed:'实验库已完成',running:'开始运行',failed:'失败'})[s]||s}
 function pretty(s){try{return JSON.stringify(JSON.parse(s),null,2)}catch{return s}}
 function route(){
 const [page,id]=(location.hash.slice(1)||'home').split('/');
 document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+page));
-if(page==='markets')markets(id);else if(page==='strategies')strategies();else if(page==='map')map(id);else if(page==='audit')audit();else if(page==='library')library(id);else if(page==='flow')flow();else if(page==='case')overview();else dashboard();if(D.markets && page!=='markets' && page!=='home')view.insertAdjacentHTML('afterbegin','<a href="#markets">六市场研究中心 →</a>');
+if(page==='desk'||page==='tracking')desk();else if(page==='markets')markets(id);else if(page==='strategies')strategies();else if(page==='map')map(id);else if(page==='audit')audit();else if(page==='library')library(id);else if(page==='flow')flow();else if(page==='case')overview();else dashboard();if(D.markets && page!=='markets' && page!=='home')view.insertAdjacentHTML('afterbegin','<a href="#markets">六市场研究中心 →</a>');
  if(live){
  view.insertAdjacentHTML('beforeend','<div class="row tools"><a href="#home">研究首页</a><a href="#flow">研究流程</a><a href="#case">策略对比</a><a href="#map">仓库地图</a><a href="#audit">仓库体检</a></div>');
-}window.scrollTo(0,0)
+}if(page==="tracking"&&$("paper"))$("paper").scrollIntoView();else window.scrollTo(0,0)
 }
 window.onhashchange=route;route()
 </script></html>

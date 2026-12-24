@@ -96,12 +96,15 @@ def delivery_config():
 
 
 def running_version():
-    distribution = importlib.metadata.distribution("quant-studio")
-    direct = distribution.read_text("direct_url.json")
+    try:
+        distribution = importlib.metadata.distribution("quant-studio")
+    except importlib.metadata.PackageNotFoundError:
+        distribution = None
+    direct = distribution.read_text("direct_url.json") if distribution else None
     return {
         "pid": os.getpid(),
         "python": sys.executable,
-        "version": distribution.version,
+        "version": distribution.version if distribution else "源码运行，未安装发行包",
         "source": str(Path(__file__).resolve().parent),
         "installation": json.loads(direct) if direct else None,
         "scope": "当前Studio进程；发布指针不等同于进程已重启",
