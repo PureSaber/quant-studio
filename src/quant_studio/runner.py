@@ -588,6 +588,10 @@ def run(
                 ),
             )
             report_name = collected_report or report_name
+            if loaded.id == "a-share-four-factor":
+                from quant_studio.ashare_risk import check_summary
+
+                check_summary(run_dir, rendered.config)
             evidence = loaded.metadata.get("result_evidence")
             if evidence:
                 path = safe_run_file(
@@ -695,9 +699,10 @@ def preflight(
     )
     selected = Path(saved_request["snapshot"]) if saved_request["snapshot"] else None
     ready = template_readiness(loaded, snapshot=selected)
+    rendered = render_template(loaded, knobs)
     argv = _render_argv(
         declared,
-        render_template(loaded, knobs).values,
+        rendered.values,
         prepared.run_dir,
         prepared.run_dir / f"config.{loaded.config_format}",
         selected,
@@ -734,6 +739,9 @@ def preflight(
                 raise QuantStudioError(lines[-1][-1600:] if lines else "上游预检失败")
             evidence = json.loads(completed.stdout)
             _validate_preflight(loaded, evidence)
+            mode = rendered.config.get("layered_risk", {}).get("mode", "off")
+            if mode != "off" and evidence.get("layered_risk_mode") != mode:
+                raise QuantStudioError("上游未确认四层风控模式，请更新 A 股多因子环境")
             _write_json(prepared.run_dir / "preflight.json", evidence)
             result.evidence_kind = _evidence_kind(loaded, evidence)
             result.status = "checked"

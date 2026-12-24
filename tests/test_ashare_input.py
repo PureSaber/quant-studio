@@ -11,6 +11,31 @@ from quant_studio.settings import use_settings
 from quant_studio.templates import load_template
 
 
+def test_risk_summary_requires_matching_close(tmp_path):
+    from quant_studio import QuantStudioError
+    from quant_studio.ashare_risk import SUMMARY, check_summary
+
+    config = {"layered_risk": {"mode": "joint"}, "costs": {"initial_capital": 100000}}
+    with pytest.raises(QuantStudioError, match="缺少四层风控"):
+        check_summary(tmp_path, config)
+    path = tmp_path / SUMMARY
+    path.parent.mkdir(parents=True)
+    path.write_text(
+        json.dumps(
+            {
+                "schema": "asm.layered-risk/v1",
+                "mode": "joint",
+                "nav": 100000,
+                "as_of": "2024-01-02",
+                "sessions": 1,
+            }
+        )
+    )
+    (tmp_path / "nav.csv").write_text("date,nav\n2024-01-02,1.05\n")
+    with pytest.raises(QuantStudioError, match="净值不一致"):
+        check_summary(tmp_path, config)
+
+
 def test_ashare_selected_cache_is_kept_between_preflight_and_run(tmp_path, monkeypatch):
     workspace = tmp_path / "workspace"
     (workspace / "a-share-multifactor").mkdir(parents=True)
@@ -28,7 +53,16 @@ def test_ashare_selected_cache_is_kept_between_preflight_and_run(tmp_path, monke
     def execute(argv, **kwargs):
         calls.append(argv)
         return subprocess.CompletedProcess(
-            argv, 0, json.dumps({"software_preflight": "pass", "read_only": True}), ""
+            argv,
+            0,
+            json.dumps(
+                {
+                    "software_preflight": "pass",
+                    "read_only": True,
+                    "layered_risk_mode": "single",
+                }
+            ),
+            "",
         )
 
     monkeypatch.setattr("quant_studio.runner.subprocess.run", execute)
