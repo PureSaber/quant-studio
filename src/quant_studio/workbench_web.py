@@ -181,11 +181,15 @@ class="btn">重新采集为新版本</button>
         label = (
             "已准入研究数据"
             if item.get("kind") == "intake"
+            else "历史账户净值 · Notebook"
+            if item.get("kind") == "research-curves"
+            else "四 ETF 快照"
+            if item.get("kind") == "research-etf"
             else load_template(item["template_id"]).title
         )
         destination = (
             "/projects"
-            if item.get("kind") == "intake"
+            if item.get("kind") in {"intake", "research-curves", "research-etf"}
             else "/research/new?template="
             + item["template_id"]
             + "&dataset="

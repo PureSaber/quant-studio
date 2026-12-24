@@ -216,7 +216,7 @@ class DatasetStore:
             ):
                 problems.append(f"文件缺失或发生变化：{name}")
         try:
-            if item.get("kind") == "research-etf":
+            if item.get("kind") in {"research-etf", "research-curves"}:
                 from quant_studio.notebook_data_reader import snapshot_hashes
 
                 current = {"hashes": snapshot_hashes(root)}
