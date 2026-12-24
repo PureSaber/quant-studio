@@ -8,6 +8,7 @@ import secrets
 import subprocess
 import tempfile
 from copy import deepcopy
+from dataclasses import dataclass
 from pathlib import Path
 from threading import RLock
 
@@ -188,7 +189,14 @@ def discover_profile(profile: dict) -> dict:
     return found
 
 
-def validate_profile(profile: dict) -> list[tuple[str, str]]:
+@dataclass(frozen=True)
+class SetupCheck:
+    title: str
+    message: str
+    ready: bool
+
+
+def validate_profile(profile: dict) -> list[SetupCheck]:
     from quant_studio.accounts import account_sources
     from quant_studio.runner import template_readiness
     from quant_studio.settings import setting
@@ -251,14 +259,18 @@ def validate_profile(profile: dict) -> list[tuple[str, str]]:
                 raise QuantStudioError(
                     f"{template.title}：{ready.message}。请修正环境或已有输入路径"
                 )
-            checks.append((template.title, ready.message))
+            checks.append(SetupCheck(template.title, ready.message, ready.runnable))
         for account in account_sources():
             if not account.path.is_dir():
                 raise QuantStudioError(
                     f"账户目录不存在：{account.path}。请修正已有账户配置"
                 )
             checks.append(
-                (f"账户：{account.label}", "来源已连接；打开账户时执行原生只读核验")
+                SetupCheck(
+                    f"账户：{account.label}",
+                    "来源已连接，打开账户时执行原生只读核验",
+                    True,
+                )
             )
     return checks
 
@@ -297,7 +309,7 @@ class SettingsStore:
         with self._lock:
             return deepcopy(self._profile)
 
-    def review(self, profile: dict) -> tuple[str, list[tuple[str, str]]]:
+    def review(self, profile: dict) -> tuple[str, list[SetupCheck]]:
         checks = validate_profile(profile)
         with self._lock:
             if self._read() != self._bytes:

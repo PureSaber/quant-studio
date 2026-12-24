@@ -99,6 +99,12 @@ def render_home() -> str:
         label = "合成样例" if card_kind == "synthetic" else "研究模板"
         ready = template_readiness(template)
         state = "ready" if ready.runnable else "preview-only"
+        if not ready.runnable:
+            guide = ready.message
+        elif template.metadata.get("preflight_argv"):
+            guide = "请先预检数据，确认日期和标的覆盖范围。"
+        else:
+            guide = "尚未执行策略，运行后请核对报告。"
         trail = " · ".join(title for _, title in flow_steps(template))
         cards.append(
             f"""<article class="template-card {card_kind}">
@@ -107,7 +113,8 @@ def render_home() -> str:
 <p class="badge evidence">{escape(template_evidence_label(template))}</p>
 <p>{escape(template.summary)}</p>
 <p class="trail">{escape(trail)}</p>
-<p class="badge {state}">{"可开始研究" if ready.runnable else "需连接研究工具"}</p>
+<p class="badge {state}">{"工具已就绪" if ready.runnable else "需补充配置"}</p>
+<p>{escape(guide)}</p>
 <a class="btn primary"
 href="/projects/new?template={escape(template.id)}">用这个模板新建研究</a>
 
