@@ -103,6 +103,42 @@ def render(snapshot: Path, runs_root: Path | None = None) -> str:
     payload = json.loads(snapshot.read_text("utf8"))
     if runs_root is not None:
         payload["live"] = _live(runs_root)
+        import os
+
+        series = os.environ.get("QUANT_STUDIO_PAPER_SERIES")
+        if (
+            series
+            and "markets" in payload
+            and series.startswith("paper-")
+            and series[6:].isdigit()
+        ):
+            book = snapshot.parent / "phase4" / "markets" / "v1" / series
+            paper = payload["markets"].setdefault("paper", {})
+            paper["new_series"] = series
+
+            def summary(where):
+                rows = [
+                    json.loads(f.read_text("utf8"))
+                    for f in sorted(where.glob("????-??-??.json"))
+                ]
+                return dict(
+                    count=len(rows),
+                    date=rows[-1]["date"] if rows else None,
+                    fills=sum(len(row["fills"]) for row in rows),
+                    nav=rows[-1]["nav"] if rows else None,
+                    positions=sum(q > 0 for q in rows[-1]["units"].values())
+                    if rows
+                    else 0,
+                )
+
+            current = summary(book)
+            if current["count"]:
+                paper.update(current, series=series)
+                paper["variants"] = [
+                    dict(name=name, **summary(book / key))
+                    for key, name in (("momentum", "动量"), ("low_vol", "低波动"))
+                ]
+            paper["waiting"] = not current["count"]
     safe = json.dumps(payload, ensure_ascii=False, allow_nan=False).replace(
         "<", "\\u003c"
     )

@@ -441,6 +441,8 @@ class JobManager:
         }
         if job["action"] == "check":
             return preflight(job["template_id"], job["knobs"], **options)
+        if job["template_id"] in {"fund-fof", "etf-weekly-research"}:
+            options["timeout"] = 1200
         return run(job["template_id"], job["knobs"], execute=True, **options)
 
     def _audit_orphans(self) -> None:
