@@ -45,11 +45,13 @@ async function main() {
     assert((await page.locator('body').innerText()).includes('四项状态分别核对'));
     await page.screenshot({ path: path.join(output, 'today.png'), fullPage: true });
     await page.goto(base + '/experiments/compare?run=baseline-a&run=baseline-b');
-    assert((await page.locator('body').innerText()).includes('观测日期、研究类型与币种一致'));
-    assert.equal(await page.locator('#curve-svg polyline').count(), 2);
+    assert((await page.locator('body').innerText()).includes('仅比较候选参数的描述性结果。'));
+    for (const name of ['buy_hold', 'base']) {
+      assert.equal(await page.getByRole('cell', { name, exact: true }).count(), 2);
+    }
     await page.screenshot({ path: path.join(output, 'comparable.png'), fullPage: true });
     await page.goto(base + '/experiments/compare?run=baseline-a&run=changed&run=failed');
-    assert((await page.locator('body').innerText()).includes('配置和失败原因仍可比较'));
+    assert((await page.locator('body').innerText()).includes('或存在失败实验及未核验身份。未合并排名。'));
     assert((await page.locator('body').innerText()).includes('状态：失败'));
     await page.screenshot({ path: path.join(output, 'incomparable.png'), fullPage: true });
     await page.goto(base + fixture.project_url + '?tab=conclusions');
@@ -71,19 +73,30 @@ async function main() {
     assert((await page.locator('body').innerText()).includes('初始模拟资金'));
     await page.screenshot({ path: path.join(output, 'preview.png'), fullPage: true });
     const confirmation = page.locator(`form[action="${fixture.project_url}/registration-confirm"]`);
-    await confirmation.locator('[name="confirmed"]').check();
-    await Promise.all([page.waitForURL('**/jobs/*'), confirmation.getByRole('button').click()]);
+    const confirm = confirmation.locator('button[name="confirmed"][value="yes"]');
+    await Promise.all([page.waitForURL('**/jobs/*'), confirm.click()]);
     const jobURL = page.url();
     let completed = false;
     for (let i = 0; i < 90; i++) {
       await page.goto(previewURL);
       const text = await page.locator('body').innerText();
-      if (text.includes('当前账户独立核验')) { completed = true; break; }
+      if (text.includes('状态：登记完成') && text.includes('账户检查结果')) { completed = true; break; }
       if (text.includes('登记失败，可核验后恢复')) throw new Error(text);
       await new Promise(resolve => setTimeout(resolve, 500));
     }
     assert(completed, `Registration did not complete: ${jobURL}`);
-    assert((await page.locator('body').innerText()).includes('尚未接管任何每日调度'));
+    assert((await page.locator('body').innerText()).includes('每日自动运行可在登记后另行配置'));
+    const config = JSON.parse(fs.readFileSync(fixture.registration_config, 'utf8'));
+    const files = fs.readdirSync(config.state_root).filter(name => /^sim-[a-f0-9]{32}[.]json$/.test(name));
+    assert.equal(files.length, 1);
+    const receipt = JSON.parse(fs.readFileSync(path.join(config.state_root, files[0]), 'utf8'));
+    assert.equal(receipt.preview_id, new URL(previewURL).searchParams.get('preview'));
+    assert.equal(receipt.state, 'completed');
+    assert.equal(receipt.scheduled, false);
+    assert.equal(receipt.inspection.account_id, receipt.account_id);
+    assert.equal(receipt.inspection.candidate, 'base');
+    assert.equal(receipt.inspection.read_only, true);
+    assert.equal(receipt.inspection.verification, 'saved_registration_and_observation_artifacts');
     await page.screenshot({ path: path.join(output, 'registered-account.png'), fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     for (const [name, route] of [['registration-mobile', previewURL], ['project-mobile', base + fixture.project_url], ['today-mobile', base + '/today']]) {
@@ -95,7 +108,7 @@ async function main() {
     fs.writeFileSync(path.join(output, 'browser-result.json'), JSON.stringify({
       status: 'passed', scope: fixture.scope, port, project: fixture.project_url,
       previewURL, jobURL, checks: ['today', 'comparable', 'incomparable', 'decision',
-        'preview', 'explicit-confirmation', 'native-registration', 'independent-inspection', 'mobile'],
+        'preview', 'explicit-confirmation', 'native-registration', 'independent-inspection', 'unscheduled', 'mobile'],
     }, null, 2));
   } finally {
     if (browser) await browser.close();
