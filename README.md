@@ -170,7 +170,7 @@ python -m quant_studio serve --runs-root H:/Quant/studio-runs --settings H:/Quan
 ## 基金与美股模板
 
 基金/FOF与美股/ETF模板均调用上游原生只读预检，保持各自的数据与账户规则。
-加上期货、Crypto离线样例、统计套利、择时及固定反事实研究，当前共十一个模板、十个业务预检入口。
+在工作台的「环境」页（`/environment`）查看各模板的运行状态和执行环境。需要预检时，从模板库（`/strategy`）选择模板，设置参数后点击「数据预检」。
 
 择时模板`timing-research`读取已有YAML配置（页面路径或`QUANT_TIMING_CONFIG`），可修改原成本系数，
 默认1保持原费率和冲击系数。原生预检不计算信号或回测；通过后可使用相同参数运行。
