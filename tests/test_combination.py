@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from quant_studio import QuantStudioError
-from quant_studio.combination import forms, get_page, submit
+from quant_studio.combination import forms, get_page, output, submit
 from quant_studio.recipes import RecipeStore, _digest, recipe_template
 
 
@@ -30,6 +30,20 @@ def test_portfolio_form_includes_saved_weights_and_csrf():
     assert body.count('name="_csrf_token" value="csrf-1"') == 4
     assert 'value="cta" checked' in body
     assert 'value="arb" checked' not in body
+
+
+def test_crypto_display_distinguishes_archived_compounding(tmp_path):
+    req = {"kind": "crypto", "asset": "BTC"}
+    result = {"kind": "crypto", "chart": [["2025-01-01", 1, 1], ["2025-01-02", 1.1, 1]]}
+    path = tmp_path / "result.json"
+    path.write_text(json.dumps(result), encoding="utf8")
+    assert "历史结果按日复利计算" in output(tmp_path, req)
+    result["pnl_basis"] = "fixed_capital"
+    path.write_text(json.dumps(result), encoding="utf8")
+    body = output(tmp_path, req)
+    assert "按固定本金累加每日损益" in body
+    assert "每 30 天全平重建" in body and "净额调整" in body
+    assert "每日重建" not in body + forms("csrf-1", req)
 
 
 def test_invalid_request_and_unknown_files(tmp_path):
