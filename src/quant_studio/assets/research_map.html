@@ -110,7 +110,8 @@ if(!r){$('detail').textContent='没有找到匹配项，请换一个关键词。
 $('list').querySelectorAll('button').forEach(b=>b.classList.toggle('onbtn',b.dataset.id===r.id));
 const links=key=>D.links.filter(l=>l[key]===r.id).map(l=>jump(l[key==='to'?'from':'to'])+' · '+esc(l.contract)).join('<br>')||'清单未登记';
 $('detail').innerHTML=`<span class="tag">${esc(D.groups[r.group])}</span><h1>${esc(r.title)}</h1><small>${esc(r.id)}</small>
-<p>${esc(r.why)}。</p><h2>上游提供什么</h2><p>${links('to')}</p><h2>下游如何使用</h2><p>${links('from')}</p>
+<p>${esc(r.why)}。</p>
+  ${({'quant-cta':'cta','quant-crypto-research':'crypto','sklearn-stock-trend':'prediction','quant-portfolio':'portfolio'})[r.id]?'<a class="plan" href="/portfolio#'+({'quant-cta':'cta','quant-crypto-research':'crypto','sklearn-stock-trend':'prediction','quant-portfolio':'portfolio'})[r.id]+'">打开研究面板 →</a>':''}<h2>上游提供什么</h2><p>${links('to')}</p><h2>下游如何使用</h2><p>${links('from')}</p>
 <small>以上为能力清单声明的协作关系，未逐条执行。</small>
 <details open><summary>数据现状与待解决问题</summary>${esc(r.status)}<p>${lines(r.gaps)}</p></details>
 <details><summary>功能和入口</summary>${lines(r.functions)}<p>${lines(r.entries)}</p>本地项目命令<br>${lines(r.commands||[])}</details>
@@ -203,9 +204,9 @@ function desk(){
  const etf=live.projects.find(p=>p.market==='etf');
  const paper=D.markets?.paper;
  view.innerHTML=`<h1>继续研究</h1><p>从项目进入调参、回测和归因。点击实验行查看报告，刷新页面读取最新运行。</p>
- <div class="row tools"><a href="/projects/new">＋ 新建项目</a><a href="/durable-research">因子任务</a><a href="#strategies">策略模板</a><a href="/experiments">运行记录</a><a href="#library">搜索历史结论</a><a href="#tracking">模拟跟踪</a><a href="/accounts">原模拟账户</a><a href="/delivery">运行环境</a></div>
+ <div class="row tools"><a href="/projects/new">＋ 新建项目</a><a href="/portfolio">组合与预测</a><a href="/durable-research">因子任务</a><a href="#strategies">策略模板</a><a href="/experiments">运行记录</a><a href="#library">搜索历史结论</a><a href="#tracking">模拟跟踪</a><a href="/accounts">原模拟账户</a><a href="/delivery">运行环境</a></div>
  ${etf?projectResults(etf):''}
- ${paper?`<section id="paper"><h2>四 ETF · 独立模拟跟踪</h2><p>截至 ${esc(paper.date)}，${esc(paper.count)} 次记录，净值 ${esc(paper.nav)} 元，${esc(paper.positions)} 个持仓，${esc(paper.fills)} 笔成交。</p><small>组合策略台账快照。每个策略独立计账，调参实验不改变跟踪规则。原日常账户单独保留。</small>
+ ${paper?`<section id="paper"><h2>四 ETF · 独立模拟跟踪</h2><a href="/portfolio#history">查看自选组合的独立周度跟踪 →</a>${paper.waiting?'<p><b>新一期等待首个完整收盘。</b>不补做断档期间的交易。</p>':paper.new_series?'<p>当前为独立新一期模拟账户。</p>':''}${paper.count?`<p>${paper.waiting?'上期记录 · ':''}截至 ${esc(paper.date)}，${esc(paper.count)} 次记录，净值 ${esc(paper.nav)} 元，${esc(paper.positions)} 个持仓，${esc(paper.fills)} 笔成交。</p>`:''}<small>组合策略台账快照。每个策略独立计账，调参实验不改变跟踪规则。原日常账户单独保留。</small>
  ${(paper.variants||[]).map(v=>`<p>${esc(v.name)} · ${v.count?esc(v.date)+'，净值 '+esc(v.nav)+' 元，'+esc(v.fills)+' 笔成交':'等待首次收盘记录'}</p>`).join('')}</section>`:''}
  ${live.projects.filter(p=>p!==etf).map(p=>projectResults(p)).join('')}`;
 }
@@ -236,10 +237,10 @@ function strategies(){
  function listTemplates(){
  const term=$('strategy-search').value.trim().toLowerCase();
  const cards=live.templates.map(t=>{
-  const plans=live.recipes.filter(r=>r.template_id===t.id);
+  const check=D.checks?.[t.id], plans=live.recipes.filter(r=>r.template_id===t.id).sort((a,b)=>Number(b.id===check?.plan)-Number(a.id===check?.plan));
   if($('strategy-filter').value&&!plans.length)return '';
   if(![t.id,t.title,t.summary,t.repo,...plans.map(p=>p.name)].join(' ').toLowerCase().includes(term))return '';
-  return `<article class="card"><small>${esc(t.repo)}${D.template_summary?.examples[t.id]?"　·　"+esc(D.template_summary.examples[t.id])+"样例已通过":""}</small><h2>${esc(t.title)}</h2><p>${esc(t.summary)}</p>${plans.map(p=>`<a class="plan" href="/research/${encodeURIComponent(p.id)}">打开方案 · ${esc(p.name)} →</a>`).join('')}<div class="row"><a href="/templates/${encodeURIComponent(t.id)}">查看模板</a><a href="/projects/new?template=${encodeURIComponent(t.id)}">新建项目 →</a></div></article>`;
+  return `<article class="card"><small>${esc(t.repo)}${check?' · '+esc(check.date)+' '+esc(check.status):D.template_summary?.examples[t.id]?"　·　"+esc(D.template_summary.examples[t.id])+"样例已通过":""}</small><h2>${esc(t.title)}</h2><p>${esc(t.summary)}</p>${plans.map(p=>`<a class="plan" href="/research/${encodeURIComponent(p.id)}">${p.id===check?.plan?'已配套 · ': '打开方案 · '}${esc(p.name)} →</a>`).join('')}<div class="row"><a href="/templates/${encodeURIComponent(t.id)}">查看模板</a><a href="/projects/new?template=${encodeURIComponent(t.id)}">新建项目 →</a></div></article>`;
  }).filter(Boolean);
  $('choices').innerHTML=cards.join('')||'<p>没有匹配的模板，试试其他关键词。</p>';
  $('total').textContent=cards.length+' 个模板';

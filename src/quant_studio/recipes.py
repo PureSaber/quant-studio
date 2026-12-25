@@ -239,6 +239,15 @@ def _validate(record: dict, *, require_current_template=True) -> Template:
         or not Path(record["snapshot"]).is_absolute()
     ):
         raise QuantStudioError("输入路径须为服务端绝对路径")
+    # Reconstruct newly added defaults only for displaying older revisions.
+    # Executing the original still requires its exact template digest above.
+    if not require_current_template and record["template_digest"] != _digest(
+        template.metadata
+    ):
+        record = {
+            **record,
+            "config": _merge_defaults(template.base_config, record["config"]),
+        }
     metadata = copy.deepcopy(template.metadata)
     supplied = record["cli"]
     allowed_cli = {k["name"] for k in template.knobs if k.get("target") == "cli"}

@@ -745,11 +745,25 @@ def render_template_page(
         index += 1
     kind = "合成样例" if template.kind == "synthetic" else "研究模板"
     template_ref = escape(template.id)
+    paired_recipe = ""
+    if os.getenv("QUANT_STUDIO_MAP") and not preset_id:
+        try:
+            info = json.loads(Path(os.environ["QUANT_STUDIO_MAP"]).read_text("utf8"))
+            match = info.get("checks", {}).get(template.id, {}).get("plan")
+            if match and len(match) == 32 and match.isalnum():
+                paired_recipe = (
+                    f'<p><a class="btn primary" href="/research/{escape(match)}">'
+                    "打开与本机输入配套的方案</a>　下方为通用参数，使用前请核对数"
+                    "据。</p>"
+                )
+        except (ValueError, OSError):
+            pass
     body = f"""<header class="page-head">
 <p class="kicker">{kind}</p>
 <h1>{escape(template.title)}</h1>
 <p class="badge evidence">{escape(template_evidence_label(template))}</p>
 <p class="lede">{escape(template.summary)}</p>
+{paired_recipe}
 <p><a class="btn primary" href="/projects/new?template={template_ref}">
 用此模板新建研究</a></p>
 <p class="note">下方直接运行会保存参数，并归入新的“快速试跑”项目。</p>
@@ -1320,7 +1334,7 @@ def _job_executor(runs_root: Path):
             if checked.status != "checked":
                 return checked
             control.stage("executing", "预检通过，开始运行已保存方案")
-        if job["template_id"] == "etf-weekly-research":
+        if job["template_id"] in {"etf-weekly-research", "fund-fof"}:
             # A full walk-forward family executes training/test windows for
             # every candidate. The ordinary single-run limit is too short.
             options["timeout"] = 1800
@@ -1486,6 +1500,11 @@ class _Handler(
             return
         path = unquote(urlparse(self.path).path)
         try:
+            if path == "/portfolio" or path.startswith("/portfolio/"):
+                from quant_studio.combination import get_page
+
+                get_page(self, path)
+                return
             if os.getenv("QUANT_STUDIO_MAP") and (
                 path == "/research-map"
                 or (
@@ -1673,7 +1692,7 @@ class _Handler(
         path = unquote(urlparse(self.path).path)
         code_view = False
         accepted = (
-            path == "/today/run"
+            path in ("/today/run", "/portfolio")
             or path.startswith(("/data-center/", "/delivery/", "/durable-research/"))
             or path.startswith("/templates/")
             or path.startswith("/research/")
@@ -1728,6 +1747,11 @@ class _Handler(
             submitted_token = data.pop("_csrf_token", [])
             if not self._valid_csrf_token(submitted_token):
                 self.send_error(403)
+                return
+            if path == "/portfolio":
+                from quant_studio.combination import submit
+
+                submit(self, data)
                 return
             if path == "/today/run":
                 from quant_studio.etf_daily_web import today_post
