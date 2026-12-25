@@ -227,11 +227,11 @@ def forms(token, req):
         f"    {end('运行并保存组合')}</section>\n"
         '    <div class="cols">\n'
         '    <section class="box" id="cta"><h3>期货趋势'
-        "</h3><p>比较第四轮研究的净值与五日调仓版本。"
+        "</h3><p>将所选策略与九品种波动率配置的五日调仓版本比较。"
         f"</p>{start('cta')}{select('cta', 'CTA 策略', CTA, req)}{end('对比 CTA')}"
         "</section>\n"
         '    <section class="box" id="crypto">'
-        "<h3>加密资金费率</h3><p>按日复核净额调整与每日重建两种路径。"
+        "<h3>加密资金费率</h3><p>比较净额调整与每 30 天全平重建，按固定本金累计损益。"
         f"</p>{start('crypto')}{select('asset', '现货与永续合约', coins, req)}"
         f"{end('对比资金费')}</section>\n"
         '    <section class="box" id="prediction">'
@@ -328,11 +328,20 @@ def output(folder, req):
         )
         caption = {
             "portfolio": "等权组合",
-            "crypto": "每日重建",
+            "crypto": "每 30 天全平重建",
             "cta": "九品种五日调仓",
         }[r["kind"]]
+        label = "研究策略"
+        if r["kind"] == "crypto":
+            label = "净额调整"
+            basis = (
+                "按固定本金累加每日损益"
+                if r.get("pnl_basis") == "fixed_capital"
+                else "历史结果按日复利计算"
+            )
+            body += f"<p>{basis}，含期初净值。</p>"
         body += (
-            '<p><b style="color:#007a70">━ 研究策略'
+            f'<p><b style="color:#007a70">━ {label}'
             f'</b>　<b style="color:#a45b0c">━ {caption}'
             f"</b>　{len(rows)} 个估值点</p>"
         ) + chart(rows)
