@@ -14,9 +14,18 @@ def test_offline_and_live_home_are_distinct(tmp_path, monkeypatch):
     page = render(snapshot, tmp_path / "runs")
     data = json.loads(page.split('id="data">')[1].split("</script>")[0])
     assert {t["id"] for t in data["live"]["templates"]} == set(template_ids())
-    assert len(data["live"]["links"]) == 8
+    links = data["live"]["links"]
+    assert len(links) == len({key for key, _, _ in links}) == 9
+    assert ["portfolio", "组合研究", "/portfolio"] in links
     monkeypatch.setenv("QUANT_STUDIO_MAP", str(snapshot))
-    for active in ("durable", "projects", "experiments", "today", "delivery"):
+    for active in (
+        "durable",
+        "projects",
+        "portfolio",
+        "experiments",
+        "today",
+        "delivery",
+    ):
         links, label = navigation(active)
         assert links.count('aria-current="page"') == 1
         assert "研究成果" in links and label != "当前页面"

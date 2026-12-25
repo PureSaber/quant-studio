@@ -78,6 +78,7 @@ STUDIO_LINKS = (
     ("data", "数据中心", "/data"),
     ("durable", "因子研究", "/durable-research"),
     ("strategy", "策略研究", "/research-map#strategies"),
+    ("portfolio", "组合研究", "/portfolio"),
     ("experiments", "回测分析", "/experiments"),
     ("accounts", "模拟跟踪", "/accounts"),
     ("library", "研究成果", "/research-map#library"),

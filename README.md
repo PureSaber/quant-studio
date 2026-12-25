@@ -372,3 +372,14 @@ Generated HTML reports run in a CSP sandbox with scripts and downloads enabled,
 but without same-origin access, forms or base-URL overrides. Self-contained charts
 can run; reports that need parent DOM/cookies or same-origin API reads must be
 made self-contained or rendered through a separately authenticated interface.
+
+## 组合与预测
+
+在集成工作台打开 `/portfolio`。设置文件中的 `environment.QUANT_WORKSPACE_ROOT` 指向相邻分仓的父目录，
+进程环境变量 `QUANT_STUDIO_MAP` 指向研究地图 JSON。组合子进程使用 Studio 的 Python 和同一工作区的
+[组合脚本与离线样例](https://github.com/PureSaber/quant-portfolio/blob/main/docs/STUDIO_REPLAY.md)。
+需要对应的研究依赖和输入文件，单独安装网页包不会下载行情。
+
+可用 `QUANT_STUDIO_PORTFOLIO_DATA` 指定含 `inputs.csv` 的目录。默认读取地图旁的
+`portfolio-study-1216`。组合历史保存在运行目录下的 `.portfolios`。周末可录入当周周五的人民币策略净值，
+首次录入独立起算，不续接历史收益。四 ETF 收盘任务与手动周度账本分开。仅用于离线研究与模拟。
