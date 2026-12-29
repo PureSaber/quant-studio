@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A 股选股研究 · Quant Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f4;color:#192e34;font:15px/1.62 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}header{background:#112f38;color:#fff;border-bottom:4px solid #2fada4}main,.wide{max-width:1200px;margin:auto;padding:0 32px}.bar,.row,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}.bar{padding:21px 0;color:#b3ced0;font-size:13px}.brand{letter-spacing:2px;color:white;font-weight:700}.brand i{display:inline-block;border:3px solid #6dd3bf;width:15px;height:15px;border-radius:4px;transform:rotate(45deg);margin-right:13px}h1{font-size:33px;letter-spacing:1px;margin:6px 0 0}h2{font-size:21px;margin:0}h3{font-size:16px;margin:20px 0 9px}p{margin:8px 0 14px;color:#536a72}.sub{color:#bdd4d7;margin:4px 0 20px}nav{justify-content:flex-start;gap:24px}button,select,input{font:inherit;color:inherit;cursor:pointer}nav button{border:0;background:transparent;color:#b7ccce;border-bottom:4px solid transparent;padding:12px 0}nav button[aria-selected=true]{color:white;border-color:#f1b958;font-weight:bold}select,input{padding:7px 12px;background:#fff;border:1px solid #c5d4d3;border-radius:6px;max-width:100%}section{padding:23px 25px;background:white;border:1px solid #dce3e2;border-radius:10px;margin-top:19px}main{margin-top:24px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#dbe5e3;border:1px solid #dbe5e3;border-radius:10px;overflow:hidden;margin-top:18px}.cards div{padding:16px 21px;background:#fff}.cards small{display:block;color:#526971}.cards strong{font:600 27px/1.6 Arial,sans-serif}.up{color:#106c63}.down{color:#ac4b2b}.tag{color:#1f7469;background:#e9f6f2;border-radius:4px;padding:3px 9px;font-size:13px}.note{padding:11px 16px;border-left:3px solid #c68c33;background:#fff7e8;color:#634d2d;margin-top:15px}.table{overflow:auto;max-height:580px}table{border-collapse:separate;border-spacing:0;white-space:nowrap;width:100%;font-size:14px}th,td{text-align:right;padding:10px 13px;border-bottom:1px solid #e8eeec}td:first-child,th:first-child{text-align:left}th{background:#f1f5f4;position:sticky;top:0;color:#475d65;font-weight:500}tr:hover td,.selected{background:#eaf5f2}svg{width:100%;display:block;min-width:600px}figure{overflow:auto;margin:6px 0 0}.legend{display:flex;gap:20px;flex-wrap:wrap;font-size:13px}.legend b:before{display:inline-block;content:"";width:14px;height:3px;background:currentColor;margin-right:6px;vertical-align:middle}article{display:grid;grid-template-columns:1fr 1fr;gap:15px}article section{min-width:0}footer{color:#607577;font-size:13px;padding:24px 0 40px}.tools{display:flex;gap:10px;flex-wrap:wrap}.badge{color:#a9dfd4}.reading{font-size:14px}a{color:inherit}.empty{margin:16px 0 4px;background:#f1f6f5;border-radius:6px;padding:22px}label{display:flex;gap:8px;align-items:center}#chartnote{min-height:23px;font-size:13px;color:#546971}
+@media(max-width:740px){main,.wide{padding:0 14px}nav{gap:8px 15px}nav button{font-size:14px;padding:6px 0}h1{font-size:27px}.cards{grid-template-columns:1fr 1fr}.cards div{padding:11px}.cards strong{font-size:23px}section{padding:15px}article{display:block}h2{font-size:19px}.bar{font-size:12px}.row{align-items:flex-start}select{max-width:220px}}
+@media(max-width:740px){nav{display:grid;grid-template-columns:repeat(3,1fr)}svg{min-width:0}svg text{font-size:25px}svg polyline{stroke-width:4px}svg text[text-anchor=end]{transform:translateX(0)}}
+</style></head>
+<body><header><div class="wide"><div class="bar"><span class="brand"><i></i>QUANT STUDIO</span><span class="badge">A 股研究　/　历史回放与独立观察</span></div>
+<h1>多因子选股研究</h1><p class="sub">从逐期排名到扣费净值，比较信号、仓位和股票池如何改变结果。</p><nav id="tabs"></nav></div></header>
+<main><div id="page"></div><footer>历史段与复核段各自从 100 万元起算，两段结果均已查看。指数为沪深 300 价格指数。所有交易均属研究模拟。</footer></main>
+<script type="application/json" id="payload">__SELECTION__</script>
+<script>
+'use strict';
+const D=JSON.parse(document.querySelector('#payload').textContent),$=id=>document.getElementById(id);
+const labels=['组合对照','因子检验','市场状态','股票池','逐期选股','模拟观察'];
+const N={V1:'原三因子',D1:'去价值',D2:'去动量',D3:'去低波',MatchV1:'风险匹配 · 三因子',MatchD3:'风险匹配 · 去低波',Quality:'加入质量',Growth:'加入成长',Common:'完整样本 · 基准',CommonQ:'完整样本 · 质量',CommonG:'完整样本 · 成长',Timing:'只调仓位',Rotation:'只调权重',Both:'仓位与权重联动',index:'沪深 300'};
+const names={mom:'动量',value:'价值',lowvol:'残差低波',profitability:'利润资产比',cashflow:'经营现金流资产比',sales:'营收增长',earnings:'利润增长',accel:'利润增速变化',quiet:'低波动',down:'低下行波动',lowbeta:'低贝塔',stable_volume:'成交量稳定',peak:'接近前高',trend:'价格动量'};
+const E={risk_on:'常规',risk_off:'风险收缩',high_vol:'高波动'},M={all:'沪深宽样本','300':'沪深 300','500':'中证 500','1000':'中证 1000'};
+const fmt=(v,n=3)=>v==null?'—':Number(v).toFixed(n),pct=v=>v==null?'—':(v>0?'+':'')+(v*100).toFixed(2)+'%',esc=x=>String(x??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
+const money=v=>Number(v).toLocaleString('zh-CN',{maximumFractionDigits:0}),name=k=>(names[k.replace(/[0-9]/g,'')]||k)+(k.match(/[0-9]+/)?.[0]?' · '+k.match(/[0-9]+/)[0]+'日':'');
+let segment='review',model='V1',signal=D.dates.at(-1).signal,tab=0,focus='quiet21',pool='all',family='value';
+function table(head,rows){return '<div class="table"><table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+function cards(rows){return '<div class="cards">'+rows.map(([k,v,c])=>'<div><small>'+esc(k)+'</small><strong class="'+(c>0?'up':c<0?'down':'')+'">'+esc(v)+'</strong></div>').join('')+'</div>'}
+function select(id,items,v){return '<select aria-label="'+esc(id)+'" id="'+id+'">'+Object.entries(items).map(([key,label])=>'<option value="'+esc(key)+'" '+(key===v?'selected':'')+'>'+esc(label)+'</option>').join('')+'</select>'}
+function hook(id,f){if($(id))$(id).onchange=e=>{f(e.target.value);render()}}
+function box(title,body){return '<section><h2>'+esc(title)+'</h2>'+body+'</section>'}
+function banner(txt){return '<div class="note">'+esc(txt)+'</div>'}
+function legend(keys,colors){return '<div class="legend">'+keys.map((k,i)=>'<b style="color:'+colors[i]+'">'+esc(N[k]||k)+'</b>').join('')+'</div>'}
+function chart(days,series){
+ const colors=['#08766e','#c67825','#7485a1'],ks=Object.keys(series),vs=Object.values(series).flat(),hi=Math.max(...vs,0)+.01,lo=Math.min(...vs,0)-.01;
+ const X=i=>77+910*i/Math.max(1,days.length-1),Y=v=>18+226*(hi-v)/(hi-lo);
+ let s='<figure><svg viewBox="0 0 1010 286" role="img" aria-label="收益曲线">';
+ for(let i=0;i<=4;i++){let v=lo+(hi-lo)*i/4,y=Y(v);s+='<path d="M77 '+y+'H987" stroke="#e2eae9"/><text x="69" y="'+(y+5)+'" text-anchor="end" fill="#536a72" font-size="13">'+pct(v)+'</text>'}
+ for(let i=0;i<=5;i++){let j=Math.round(i*(days.length-1)/5);s+='<text x="'+X(j)+'" y="271" text-anchor="'+(i===5?'end':i===0?'start':'middle')+'" font-size="13" fill="#536a72">'+esc(days[j])+'</text>'}
+ s+='<path d="M77 '+Y(0)+'H987" stroke="#a9bbbc" stroke-dasharray="4 5"/>';
+ ks.forEach((k,i)=>s+='<polyline stroke="'+colors[i]+'" stroke-width="'+(i?1.8:2.6)+'" points="'+series[k].map((v,j)=>X(j).toFixed(1)+','+Y(v).toFixed(2)).join(' ')+'" fill="none"/>');
+ if(innerWidth<=740){s=s.replace('0 0 1010 286','-100 0 1150 306').replace(/<text [^>]*y="271" text-anchor="middle"[^>]*>[^<]*<\/text>/g,'')}
+ window.plot={days,series,X};return legend(ks,colors)+s+'<line id="cursor" y1="18" y2="244" stroke="#597376" opacity="0"/></svg></figure><div id="chartnote">沿曲线移动可查看各日数值</div>'
+}
+function render(){
+ $('tabs').innerHTML=labels.map((s,i)=>'<button aria-selected="'+(i===tab)+'">'+s+'</button>').join('');
+ [...$('tabs').children].forEach((b,i)=>b.onclick=()=>{tab=i;render()});
+ const models={...N};delete models.index;
+ const group=D.models.filter(x=>x.segment===segment),sorted=Object.keys(models).map(k=>group.find(x=>x.model===k)),cur=group.find(x=>x.model===model),c=D.curves[segment];
+ const choose=select('segment',{history:'历史 · '+D.dates.filter(x=>x.segment==='history').length+' 期',review:'复核 · '+D.dates.filter(x=>x.segment==='review').length+' 期'},segment),pick=select('model',models,model);
+ const titles=['策略收益与风险',D.factors.length+' 个候选因子','仓位和因子轮动','跨股票池验证','历史选股名单','独立前向观察'];
+ let s='<div class="row"><h2>'+titles[tab]+'</h2><div class="tools">'+([0,2].includes(tab)?choose:'')+([0,4].includes(tab)?pick:'')+'</div></div>';
+ if(tab===0){
+ const key=model==='V1'?'D3':'V1';
+ s+=cards([['扣费累计收益',pct(cur.net),cur.net],['最大回撤',pct(cur.mdd),cur.mdd],['双倍成本收益',pct(cur.stress),cur.stress],['实际市场 Beta',fmt(cur.beta)]]);
+ s+=box('累计收益','<p>'+esc(c.day[0])+' 至 '+esc(c.day.at(-1))+'</p>'+chart(c.day,{[model]:c[model],[key]:c[key],index:c.index}));
+ s+=box('同一期间、同一成交规则','<p>风险匹配只用调仓前的市场敏感度调整现金比例。完整样本组要求八项基础特征均可用。</p>'+table(['模型','净收益','最大回撤','年化波动','双倍成本','费用 / 元','平均持仓','前五股绝对盈亏占比'],sorted.map(x=>[N[x.model],pct(x.net),pct(x.mdd),pct(x.vol),pct(x.stress),money(x.cost),pct(x.exposure),pct(x.top5_abs)])));
+ s+=box('逐期成对比较','<p>胜出按单期净收益计算。区间针对单期平均收益差，使用三阶自相关稳健标准误，短样本仅供参考。</p>'+table(['左侧减右侧','胜出期数','累计收益差','单期均差','约 95% 区间'],D.pair.filter(x=>x.segment===segment).map(x=>[N[x.left]+' − '+N[x.right],x.wins+' / '+x.n,pct(x.net_gap),pct(x.mean),pct(x.lo)+' 至 '+pct(x.hi)])));
+ }
+ if(tab===1){
+ const f=D.factors.find(x=>x.factor===focus),cc=D.corr.find(x=>x.name===focus);
+ s+='<p>Rank IC 衡量信号排名与下一持有期收益排名的相关性。点选因子可查看不同预测期限及相近信号。</p>'+select('focus',Object.fromEntries(D.factors.map(x=>[x.factor,name(x.factor)])),focus);
+ s+=cards([['5 日 IC',fmt(f.ic5)],['10 日 IC',fmt(f.ic10)],['21 日 IC',fmt(f.mean_ic)],['剔除行业、市值和另两因子',fmt(f.independent)]]);
+ s+=banner('与所选因子排名最相关的三个信号为 '+Object.entries(cc).filter(([k])=>k!=='name'&&k!==focus).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([k,v])=>name(k)+' '+fmt(v)).join('，')+'。');
+ s+=box('逐因子检验','<p>两段 IC 均为正、经 '+D.factors.length+' 项 BH 校正后 q ≤ 0.05 的信号进入复核。组差为最高组减最低组的平均收益差。候选数量不等于独立信号数量。</p>'+table(['因子','历史 IC','复核 IC','ICIR','五组首尾差','单边换手','校正 q','判定'],D.factors.map(x=>[name(x.factor),fmt(x.history),fmt(x.review),fmt(x.icir),pct(x.q5_q1),pct(x.turnover),fmt(x.bh,4),x.candidate?'复核':'观察'])));
+ }
+ if(tab===2){
+ s+=box('四组扣费回放','<p>按调仓前可见的 20 日指数变化和波动率分位判断市场状态。</p>'+table(['策略','累计收益','最大回撤','实际 Beta','费用 / 元'],sorted.filter(x=>['V1','Timing','Rotation','Both'].includes(x.model)).map(x=>[N[x.model],pct(x.net),pct(x.mdd),fmt(x.beta),money(x.cost)])));
+ s+=box('决策时的市场状态 · 全部 '+D.dates.length+' 期','<p>先判断高波动，再判断近 20 日跌幅超过 5% 的风险收缩状态。其余归为常规。</p>'+table(['状态','样本期数','仓位系数','价值/动量/低波','价值 IC','动量 IC','低波 IC'],Object.keys(E).map((e,i)=>[E[e],D.dates.filter(x=>x.regime===e).length,[1,.5,.7][i],['3 / 5 / 2','3 / 1 / 6','3 / 2 / 5'][i],...['value','mom','lowvol'].map(k=>fmt(D.env.find(x=>x.regime===e&&x.factor===k).ic))])));
+ s+=banner('风险收缩共 '+D.dates.filter(x=>x.regime==='risk_off').length+' 期。市场状态按调仓前的数据划分。');
+ }
+ if(tab===3){
+ const fields={none:'量价双因子',value:'行情估值三因子',reported:'公告日核对三因子',lagged:'滞后账面值三因子'};
+ s+='<p>按月观察前 20 名相对同月同池等权的表现。沪深宽样本不含北交所，成分股使用上月合格快照。</p>'+select('pool',M,pool)+' '+select('family',Object.fromEntries(Object.entries(fields).filter(([k])=>D.universe.some(x=>x.pool===pool&&x.field===k))),family);
+ let a=D.months.filter(x=>x.pool===pool&&x.field===family&&x.model!=='ML_pair');
+ if(a.length)s+=box('逐月相对收益','<p>每个月独立计量，缺失月份不插值。横轴为有效信号月。滞后账面值使用信号前已披露、报告期不超过两年的每股净资产，口径与同期市净率有别。</p>'+chart(a.map(x=>x.signal.slice(0,7)),{'前 20 减同池等权':a.map(x=>x.spread)}));
+ s+=box('历史覆盖和压力测试','<p>下表均为月均值。成交受限的入选标的按零收益处理，压力列再扣每月 0.40 个百分点。未模拟逐笔成交，不与固定池账户拼接。</p>'+table(['样本','筛选','首期','末次退出','月数','平均可选','相对收益','成本压力','未完整交易股次'],D.universe.filter(x=>x.model!=='ML_pair').map(x=>[M[x.pool],fields[x.field],x.start,x.end,x.n,Math.round(x.coverage),pct(x.spread),pct(x.cost),x.missing])));
+ const books=(D.accounts||[]).filter(x=>x.pool===pool&&x.field===family);
+ if(books.length)s+=box('独立账户回放 · '+M[pool],'<p>各连续区间从 100 万元独立起算，月末选前 20 名，下一交易日模拟成交。按累计净收益列示。成交占比取单笔成交额与当日全日成交额之比的第 99 百分位。</p>'+table(['模型','首期','末次退出','月数','成本','累计净收益','最大回撤','费用 / 元','成交占比'],books.map(x=>[x.model==='VML'?'三因子':'动量与低波',x.first,x.last,x.n,x.cost_multiple===1?'常规':'双倍',pct(x.net),pct(x.mdd),money(x.fees),pct(x.p99_participation)])));
+ }
+ if(tab===4){
+ const g=D.dates.find(x=>x.signal===signal),ps=D.picks.filter(x=>x.segment===g.segment&&x.model===model),i=ps.findIndex(x=>x.signal===signal),r=ps[i],nm=r.selection.split('|'),prev=i?ps[i-1].selection.split('|'):[];
+ s+='<p>选择历史信号日。此处只展示当时的目标，与实际成交和当前持仓分开。</p>'+select('signal',Object.fromEntries([...D.dates].reverse().map(x=>[x.signal,x.signal])),signal);
+ s+=cards([['可选股票',g.eligible],['目标只数',nm.length],['市场状态',E[g.regime]],['目标仓位',(98*r.scale).toFixed(1)+'%']]);
+ s+=box('目标排名与三项基础分','<p>数据截至 '+esc(g.asof)+'，模拟成交日 '+esc(g.entry)+'。各列为当期全样本百分位，完整样本策略另行计算排名。</p>'+table(['代码','顺位','行业','价值','动量','低波','名单变化'],nm.map((k,j)=>[k,j+1,...D.rank[signal][k].slice(0,4),i?(prev.includes(k)?'保留':'调入'):'首期']))+'<p>调出　'+esc(prev.filter(k=>!nm.includes(k)).join('　')||'无')+'</p>');
+ }
+ if(tab===5){
+ const a=D.book.at(-1);s+=cards([['初始模拟资金','100 万元'],['已记录交易日',D.book.length],['最近净值 / 元',a?money(a.nav):'—'],['模拟持仓',a?Object.keys(a.positions).length:'—']]);
+ s+=box('原三因子 · 独立账户',a?table(['交易日','净值 / 元','现金 / 元','成交笔数'],[...D.book].reverse().map(x=>[x.date,money(x.nav),money(x.cash),x.trades])):'<div class="empty">等待首个通过核验的新收盘快照。没有前向收益或成交记录。</div>');
+ s+=box('观察约定','<p>沿用初始股票池。每 21 个交易日观察一次，依次记录因子截面、信号日、下一个交易日的模拟成交。行情断档、输入修订或代码变化都会停止续记。</p><p>新账本独立保存，研究页面只读，不发送订单。</p>');
+ }
+ $('page').innerHTML=s;hook('model',v=>model=v);hook('segment',v=>segment=v);hook('focus',v=>focus=v);hook('signal',v=>signal=v);hook('pool',v=>{pool=v;if(!D.universe.some(x=>x.pool===pool&&x.field===family))family='none'});hook('family',v=>family=v);
+ const svg=document.querySelector('svg');if(svg)svg.onpointermove=e=>{const {days,series,X}=window.plot;const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse()),j=Math.min(days.length-1,Math.max(0,Math.round((point.x-77)/910*(days.length-1))));$('chartnote').textContent=days[j]+'　'+Object.entries(series).map(([k,v])=>(N[k]||k)+' '+pct(v[j])).join('　');for(let a of ['x1','x2'])$('cursor').setAttribute(a,X(j));$('cursor').setAttribute('opacity','1')};
+}
+render();matchMedia('(max-width:740px)').addEventListener('change',render);
+</script></body></html>

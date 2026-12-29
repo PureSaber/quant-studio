@@ -142,4 +142,11 @@ def render(snapshot: Path, runs_root: Path | None = None) -> str:
     safe = json.dumps(payload, ensure_ascii=False, allow_nan=False).replace(
         "<", "\\u003c"
     )
-    return template.read_text("utf8").replace("__SNAPSHOT__", safe)
+    page = template.read_text("utf8")
+    if runs_root is not None and os.getenv("QUANT_STUDIO_SELECTION"):
+        page = page.replace(
+            '<a id="workbench"',
+            '<a href="/selection">A 股选股研究 ↗</a>　<a id="workbench"',
+            1,
+        )
+    return page.replace("__SNAPSHOT__", safe)
