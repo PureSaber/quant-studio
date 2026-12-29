@@ -1,5 +1,13 @@
 # quant-studio
 
+## A 股选股研究页
+
+启动前可设置环境变量 `QUANT_STUDIO_SELECTION` 指向本机生成的 `selection-1` 格式 JSON。
+在有研究地图的实例中从首页的「A 股选股研究」进入，也可直接访问 `/selection`。
+页面展示组合回放、信号检验、分市场状态对照、股票池覆盖、逐期目标和独立模拟回执。
+使用内置模板渲染，沿用实例访问控制，不启动任务。快照文件只应放在获准展示该研究的实例上。
+不设置该变量时不显示入口。可用 `python -m pytest -q tests/test_selection.py tests/test_research_map.py` 检查页面数据与研究地图。
+
 ## A 股多因子模拟交易
 
 ### 研究风险处置与多账户预算

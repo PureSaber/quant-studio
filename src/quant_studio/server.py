@@ -1505,6 +1505,16 @@ class _Handler(
 
                 get_page(self, path)
                 return
+            if path == "/selection" and os.getenv("QUANT_STUDIO_SELECTION"):
+                from quant_studio.selection import render_selection
+
+                try:
+                    html = render_selection(Path(os.environ["QUANT_STUDIO_SELECTION"]))
+                except (ValueError, OSError):
+                    self._send_text("选股研究快照不可用", status=503)
+                    return
+                self._send_html(html)
+                return
             if os.getenv("QUANT_STUDIO_MAP") and (
                 path == "/research-map"
                 or (
